@@ -1,4 +1,6 @@
 import { readFile } from "node:fs/promises";
+import { request as httpRequest, type IncomingHttpHeaders } from "node:http";
+import { gunzipSync } from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   auditPageSchema,
@@ -14,6 +16,12 @@ import type { Role } from "../shared/types.js";
 
 const openServers: Array<ReturnType<ReturnType<typeof createApp>["listen"]>> =
   [];
+
+interface RawResponse {
+  statusCode: number | undefined;
+  headers: IncomingHttpHeaders;
+  body: Buffer;
+}
 
 afterEach(async () => {
   vi.restoreAllMocks();
@@ -41,6 +49,30 @@ async function startTestServer(): Promise<string> {
   if (!address || typeof address === "string")
     throw new Error("Test server did not bind a TCP port.");
   return `http://127.0.0.1:${String(address.port)}`;
+}
+
+function getGzipResponse(url: string): Promise<RawResponse> {
+  return new Promise((resolve, reject) => {
+    const request = httpRequest(
+      url,
+      { headers: { "Accept-Encoding": "gzip" } },
+      (response) => {
+        const chunks: Buffer[] = [];
+        response.on("data", (chunk: Buffer | string) =>
+          chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)),
+        );
+        response.on("end", () => {
+          resolve({
+            statusCode: response.statusCode,
+            headers: response.headers,
+            body: Buffer.concat(chunks),
+          });
+        });
+      },
+    );
+    request.on("error", reject);
+    request.end();
+  });
 }
 
 async function postJson(
@@ -234,6 +266,43 @@ describe("API safety and demo workflow", () => {
     expect(environmentFile.status).toBe(404);
     expect(gitConfig.status).toBe(404);
     expect(securityContact.status).toBe(200);
+  });
+
+  it("only gives hashed assets a year-long immutable cache", async () => {
+    const baseUrl = await startTestServer();
+    const page = await fetch(`${baseUrl}/`);
+    const html = await page.text();
+    const assetPath = html.match(/\/assets\/[^"\s]+\.js/)?.[0];
+    const shortCachePaths = [
+      "/",
+      "/favicon.svg",
+      "/robots.txt",
+      "/.well-known/security.txt",
+    ];
+    for (const path of shortCachePaths) {
+      const response = await fetch(`${baseUrl}${path}`);
+      expect(response.headers.get("cache-control"), path).toContain("no-cache");
+    }
+    expect(assetPath).toBeTruthy();
+    if (!assetPath) throw new Error("Built JavaScript asset URL is missing.");
+    const asset = await fetch(new URL(assetPath, baseUrl));
+
+    expect(asset.status).toBe(200);
+    expect(asset.headers.get("cache-control")).toContain("max-age=31536000");
+    expect(asset.headers.get("cache-control")).toContain("immutable");
+  });
+
+  it("gzips text responses and varies by accepted encoding", async () => {
+    const baseUrl = await startTestServer();
+    const response = await getGzipResponse(`${baseUrl}/`);
+    const vary = response.headers.vary?.toLowerCase() ?? "";
+
+    expect(response.statusCode).toBe(200);
+    expect(response.headers["content-encoding"]).toBe("gzip");
+    expect(vary).toContain("accept-encoding");
+    expect(gunzipSync(response.body).toString("utf8")).toContain(
+      "See the stockout before it happens.",
+    );
   });
 
   it("never returns or logs a submitted API-key marker", async () => {

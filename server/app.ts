@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { extname, resolve } from "node:path";
+import { extname, relative, resolve } from "node:path";
+import compression from "compression";
 import express, { type ErrorRequestHandler } from "express";
 import helmet from "helmet";
-import { runtimeConfig } from "./config/runtime.js";
 import { createApiRouter } from "./routes/api.js";
 
 const BODY_LIMIT = "16kb";
+const IMMUTABLE_ASSET_PATTERN = /^assets\/[^/]+-[a-z0-9_-]{8,}\.[a-z0-9]+$/i;
 const BUILD_STATIC_DIRECTORY = resolve(process.cwd(), "dist/public");
 const STATIC_DIRECTORY = existsSync(BUILD_STATIC_DIRECTORY)
   ? BUILD_STATIC_DIRECTORY
@@ -38,6 +39,7 @@ export function createApp(): express.Express {
       frameguard: { action: "deny" },
     }),
   );
+  app.use(compression());
   app.use((_request, response, next) => {
     response.setHeader(
       "Permissions-Policy",
@@ -68,14 +70,16 @@ export function createApp(): express.Express {
       index: false,
       maxAge: 0,
       immutable: false,
+      setHeaders: (response) => response.setHeader("Cache-Control", "no-cache"),
     }),
   );
   app.use(
     express.static(STATIC_DIRECTORY, {
       dotfiles: "ignore",
       index: false,
-      maxAge: runtimeConfig.NODE_ENV === "production" ? "1y" : 0,
-      immutable: runtimeConfig.NODE_ENV === "production",
+      maxAge: 0,
+      immutable: false,
+      setHeaders: createStaticCacheHeaders(STATIC_DIRECTORY),
     }),
   );
   app.use((request, response, next) => {
@@ -92,6 +96,7 @@ export function createApp(): express.Express {
       next();
       return;
     }
+    response.setHeader("Cache-Control", "no-cache");
     response.sendFile(SPA_INDEX_PATH, (error) => {
       if (error && !response.headersSent) next(error);
     });
@@ -101,6 +106,25 @@ export function createApp(): express.Express {
   );
   app.use(createErrorHandler());
   return app;
+}
+
+function createStaticCacheHeaders(
+  staticDirectory: string,
+): (response: express.Response, filePath: string) => void {
+  return (response, filePath) => {
+    const relativePath = relative(staticDirectory, filePath).replaceAll(
+      "\\",
+      "/",
+    );
+    if (IMMUTABLE_ASSET_PATTERN.test(relativePath)) {
+      response.setHeader(
+        "Cache-Control",
+        "public, max-age=31536000, immutable",
+      );
+      return;
+    }
+    response.setHeader("Cache-Control", "no-cache");
+  };
 }
 
 function createErrorHandler(): ErrorRequestHandler {
