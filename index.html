@@ -21,7 +21,7 @@
         <span aria-hidden="true">●</span> Synthetic data · no live integrations
       </p>
     </header>
-    <main id="main-content" class="page-shell">
+    <main id="main-content" class="page-shell" tabindex="-1">
       <section class="intro" aria-labelledby="page-title">
         <p class="eyebrow">LAST-MILE HEALTHCARE · DECISION SUPPORT</p>
         <h1 id="page-title">See the stockout before it happens.</h1>
@@ -53,7 +53,18 @@
           >
             Cancel request
           </button>
+          <div class="role-control">
+            <label for="demo-role">Simulated demo role</label>
+            <select id="demo-role" aria-describedby="role-note">
+              <option value="viewer">Viewer</option>
+              <option value="planner" selected>Planner</option>
+              <option value="approver">Approver</option>
+            </select>
+          </div>
         </div>
+        <p id="role-note" class="method-note">
+          Roles are simulated for this demo; this is not authentication.
+        </p>
         <p
           id="status-message"
           class="status-message"
@@ -124,16 +135,58 @@
         </p>
       </section>
 
+      <section class="panel" aria-labelledby="expiry-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">MEDICINE EXPIRY INTELLIGENCE</p>
+            <h2 id="expiry-heading">FEFO watchlist</h2>
+          </div>
+          <span class="tag tag-muted">30-day synthetic simulation</span>
+        </div>
+        <p
+          id="expiry-summary"
+          class="method-note"
+          role="status"
+          aria-live="polite"
+        >
+          Loading batch expiry analysis…
+        </p>
+        <ul id="expiry-list" class="insight-list"></ul>
+      </section>
+
+      <section class="panel" aria-labelledby="procurement-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">INTELLIGENT PROCUREMENT PLANNING</p>
+            <h2 id="procurement-heading">Reorder recommendations</h2>
+          </div>
+          <span class="tag tag-muted">Approved receipts netted</span>
+        </div>
+        <p
+          id="procurement-summary"
+          class="method-note"
+          role="status"
+          aria-live="polite"
+        >
+          Loading supplier planning data…
+        </p>
+        <ul id="procurement-list" class="insight-list"></ul>
+      </section>
+
       <section class="decision-grid">
         <article
           class="panel decision-panel"
           aria-labelledby="proposal-heading"
         >
           <p class="eyebrow">SMART REDISTRIBUTION</p>
-          <h2 id="proposal-heading">Transfer proposal</h2>
+          <h2 id="proposal-heading" tabindex="-1">Transfer proposal</h2>
           <div id="proposal-content" class="proposal-content">
             <p>Run the demo scenario to calculate a proposal.</p>
           </div>
+          <h3 class="subheading">Saved proposals</h3>
+          <ul id="proposal-history" class="history-list">
+            <li>No proposal has been created in this session.</li>
+          </ul>
         </article>
         <article
           class="panel decision-panel"
@@ -155,6 +208,32 @@
             </p>
           </div>
         </article>
+      </section>
+      <section class="panel" aria-labelledby="audit-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">APPEND-ONLY SIMULATED EVENTS</p>
+            <h2 id="audit-heading">Audit trail</h2>
+          </div>
+          <span class="tag tag-muted">No source values stored</span>
+        </div>
+        <p
+          id="audit-status"
+          class="method-note"
+          role="status"
+          aria-live="polite"
+        >
+          Loading audit events…
+        </p>
+        <ol id="audit-list" class="history-list"></ol>
+        <button
+          id="audit-more"
+          class="button button-secondary"
+          type="button"
+          disabled
+        >
+          Load older events
+        </button>
       </section>
       <footer class="page-footer">
         <p>

@@ -14,6 +14,7 @@ import type {
 } from "../../shared/types.js";
 import { explainProposal, explainProposalWithSource } from "../ai/explainer.js";
 import { forecastStockout } from "./forecast.js";
+import { buildExpiryReports, buildProcurementPlans } from "./analytics.js";
 import { proposeTransfer } from "./redistribution.js";
 import { getDemoScenario } from "../repositories/demoScenario.js";
 
@@ -38,6 +39,8 @@ export function buildDashboard(): Dashboard {
     forecasts,
   );
   const proposal = buildMedicineXProposal(redistributionPlan);
+  const expiryReports = buildExpiryReports(scenario, forecasts);
+  const procurementPlans = buildProcurementPlans(scenario, forecasts);
 
   return dashboardSchema.parse({
     generatedAt,
@@ -47,6 +50,8 @@ export function buildDashboard(): Dashboard {
     batches: scenario.batches,
     positions: scenario.positions,
     forecasts,
+    expiryReports,
+    procurementPlans,
     proposal,
     redistributionPlan,
   });
@@ -98,6 +103,7 @@ export async function buildProposalResponse(): ProposalResponseResult {
   return proposalResponseSchema.parse({
     proposal,
     redistributionPlan,
+    facts,
     explanation: result.explanation,
     source: result.source,
   });

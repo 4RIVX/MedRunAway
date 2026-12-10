@@ -103,9 +103,13 @@ function createErrorHandler(): ErrorRequestHandler {
 }
 
 function getErrorStatus(error: unknown): number {
-  if (typeof error !== "object" || error === null || !("status" in error))
-    return 500;
-  const status = error.status;
+  if (typeof error !== "object" || error === null) return 500;
+  const status =
+    "statusCode" in error
+      ? error.statusCode
+      : "status" in error
+        ? error.status
+        : null;
   return typeof status === "number" && status >= 400 && status < 500
     ? status
     : 500;

@@ -4,6 +4,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/**/*.test.ts"],
+    setupFiles: ["./tests/setup.ts"],
     coverage: {
       provider: "v8",
       include: [
@@ -12,7 +13,7 @@ export default defineConfig({
         "server/repositories/**/*.ts",
         "shared/**/*.ts",
       ],
-      exclude: ["**/*.test.ts", "shared/types.ts"],
+      exclude: ["**/*.test.ts", "shared/types.ts", "e2e/**"],
       reporter: ["text", "html"],
       thresholds: {
         "server/domain/**/*.ts": {

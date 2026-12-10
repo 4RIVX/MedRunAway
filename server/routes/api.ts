@@ -1,26 +1,100 @@
-import { Router } from "express";
-import { proposalRequestSchema } from "../../shared/schemas.js";
+import { Router, type Request, type Response } from "express";
+import {
+  acceptedTransferSchema,
+  auditQuerySchema,
+  dataChangeRequestSchema,
+  emptyRequestSchema,
+  expiryReportsResponseSchema,
+  predictionsResponseSchema,
+  procurementPlansResponseSchema,
+  proposalIdSchema,
+  proposalRequestSchema,
+  proposalResponseSchema,
+  proposalsResponseSchema,
+  roleSchema,
+  transferProposalSchema,
+} from "../../shared/schemas.js";
+import type {
+  Role,
+  TransferProposal,
+  WorkflowDecision,
+} from "../../shared/types.js";
+import { buildProcurementPlans } from "../domain/analytics.js";
 import { buildDashboard, buildProposalResponse } from "../domain/decision.js";
+import { getDemoScenario } from "../repositories/demoScenario.js";
+import {
+  createInMemoryWorkflowRepository,
+  type WorkflowRepository,
+} from "../repositories/workflowRepository.js";
 
-/** Create the versioned API router; request bodies are parsed at this boundary. */
-export function createApiRouter(): Router {
+const READ_ROLES: readonly Role[] = ["viewer", "planner", "approver"];
+const PLANNER_ROLES: readonly Role[] = ["planner", "approver"];
+const APPROVER_ROLES: readonly Role[] = ["approver"];
+const MILLIS_PER_DAY = 86_400_000;
+
+/** Build the API router and validate requests at the route boundary. */
+export function createApiRouter(
+  workflow: WorkflowRepository = createInMemoryWorkflowRepository(),
+): Router {
   const router = Router();
+  router.use((_request, response, next) => {
+    response.setHeader("Cache-Control", "no-store");
+    next();
+  });
 
   router.get("/health", (_request, response) => {
-    response.setHeader("Cache-Control", "no-store");
     response.json({ status: "ok" });
   });
   router.get("/dashboard", (_request, response) => {
-    response.setHeader("Cache-Control", "no-store");
     response.json(buildDashboard());
   });
-  router.get("/proposals", (_request, response) => {
-    response.setHeader("Cache-Control", "no-store");
-    const proposal = buildDashboard().proposal;
-    response.json(proposal ? [proposal] : []);
+  router.get("/predictions", (_request, response) => {
+    const dashboard = buildDashboard();
+    response.json(
+      predictionsResponseSchema.parse({
+        source: "synthetic",
+        items: dashboard.forecasts,
+      }),
+    );
+  });
+  router.get("/expiry", (_request, response) => {
+    const dashboard = buildDashboard();
+    response.json(
+      expiryReportsResponseSchema.parse({
+        source: "synthetic",
+        items: dashboard.expiryReports,
+      }),
+    );
+  });
+  router.get("/procurement", (request, response) => {
+    if (!requireRole(request, response, READ_ROLES)) return;
+    const dashboard = buildDashboard();
+    const scenario = getDemoScenario(dashboard.generatedAt.slice(0, 10));
+    const acceptedTransfers = workflow
+      .listProposals()
+      .filter((proposal) => proposal.status === "approved")
+      .map((proposal) => toAcceptedTransfer(proposal, scenario));
+    const plans = buildProcurementPlans(
+      scenario,
+      dashboard.forecasts,
+      acceptedTransfers,
+    );
+    response.json(
+      procurementPlansResponseSchema.parse({
+        source: "synthetic",
+        items: plans,
+      }),
+    );
+  });
+  router.get("/proposals", (request, response) => {
+    if (!requireRole(request, response, READ_ROLES)) return;
+    response.json(
+      proposalsResponseSchema.parse({ items: workflow.listProposals() }),
+    );
   });
   router.post("/proposals", async (request, response) => {
-    response.setHeader("Cache-Control", "no-store");
+    const actorRole = requireRole(request, response, PLANNER_ROLES);
+    if (!actorRole) return;
     const parsedRequest = proposalRequestSchema.safeParse(request.body);
     if (!parsedRequest.success) {
       response.status(400).json({
@@ -36,8 +110,132 @@ export function createApiRouter(): Router {
       });
       return;
     }
-    response.status(201).json(result);
+    const proposal = workflow.createProposal(
+      result.proposal,
+      actorRole,
+      new Date().toISOString(),
+    );
+    const redistributionPlan = {
+      ...result.redistributionPlan,
+      transfers: result.redistributionPlan.transfers.map((transfer) =>
+        transfer.id === result.proposal.id ? proposal : transfer,
+      ),
+    };
+    response.status(201).json(
+      proposalResponseSchema.parse({
+        ...result,
+        proposal,
+        redistributionPlan,
+      }),
+    );
+  });
+  registerReviewEndpoint(router, workflow, "approve", "approve");
+  registerReviewEndpoint(router, workflow, "reject", "reject");
+  router.get("/audit", (request, response) => {
+    if (!requireRole(request, response, READ_ROLES)) return;
+    const query = auditQuerySchema.safeParse(request.query);
+    if (!query.success) {
+      response.status(400).json({
+        error: "Invalid audit pagination request.",
+        fields: query.error.issues.map((issue) => issue.path.join(".")),
+      });
+      return;
+    }
+    const cursor = query.data.cursor ? Number(query.data.cursor) : 0;
+    response.json(workflow.listAuditPage(cursor, query.data.limit));
+  });
+  router.post("/audit/data-change", (request, response) => {
+    const actorRole = requireRole(request, response, PLANNER_ROLES);
+    if (!actorRole) return;
+    const body = dataChangeRequestSchema.safeParse(request.body);
+    if (!body.success) {
+      response.status(400).json({
+        error: "Invalid data-change audit request.",
+        fields: body.error.issues.map((issue) => issue.path.join(".")),
+      });
+      return;
+    }
+    workflow.recordDataChange(
+      body.data.entityId,
+      actorRole,
+      new Date().toISOString(),
+    );
+    response.status(201).json(workflow.listAuditPage(0, 1));
   });
 
   return router;
+}
+
+function registerReviewEndpoint(
+  router: Router,
+  workflow: WorkflowRepository,
+  action: "approve" | "reject",
+  decision: WorkflowDecision,
+): void {
+  router.post(`/proposals/:proposalId/${action}`, (request, response) => {
+    const actorRole = requireRole(request, response, APPROVER_ROLES);
+    if (!actorRole) return;
+    const body = emptyRequestSchema.safeParse(request.body ?? {});
+    if (!body.success) {
+      response.status(400).json({
+        error: "Review request body must be empty.",
+      });
+      return;
+    }
+    const parsedId = proposalIdSchema.safeParse(request.params.proposalId);
+    if (!parsedId.success) {
+      response.status(400).json({ error: "Invalid proposal identifier." });
+      return;
+    }
+    const proposal = workflow.reviewProposal(
+      parsedId.data,
+      actorRole,
+      decision,
+      new Date().toISOString(),
+    );
+    response.json(transferProposalSchema.parse(proposal));
+  });
+}
+
+function requireRole(
+  request: Request,
+  response: Response,
+  allowedRoles: readonly Role[],
+): Role | null {
+  const parsedRole = roleSchema.safeParse(request.header("x-demo-role"));
+  if (!parsedRole.success) {
+    response.status(401).json({ error: "Choose a simulated demo role." });
+    return null;
+  }
+  if (!allowedRoles.includes(parsedRole.data)) {
+    response.status(403).json({ error: "That demo role is not permitted." });
+    return null;
+  }
+  return parsedRole.data;
+}
+
+function toAcceptedTransfer(
+  proposal: TransferProposal,
+  scenario: ReturnType<typeof getDemoScenario>,
+) {
+  const donor = scenario.facilities.find(
+    (facility) => facility.id === proposal.donorFacilityId,
+  );
+  if (!donor) {
+    throw new Error("Approved transfer donor is not in the demo data.");
+  }
+  const expectedOn = new Date(
+    Date.parse(`${scenario.asOfDate}T00:00:00.000Z`) +
+      donor.transportTimeDays * MILLIS_PER_DAY,
+  )
+    .toISOString()
+    .slice(0, 10);
+  return acceptedTransferSchema.parse({
+    id: proposal.id,
+    medicineId: proposal.medicineId,
+    recipientFacilityId: proposal.recipientFacilityId,
+    units: proposal.units,
+    expectedOn,
+    status: "approved",
+  });
 }

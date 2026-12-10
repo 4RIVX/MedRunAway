@@ -30,26 +30,26 @@ No API key or account is required for the synthetic demo.
 
 ## Current feature-to-evidence map
 
-| Core feature                     | Screen                                         | Code path                                | Verification                                 |
-| -------------------------------- | ---------------------------------------------- | ---------------------------------------- | -------------------------------------------- |
-| Predictive stockout intelligence | Watchlist and inventory table                  | `server/domain/forecast.ts`              | `tests/domain/forecast.test.ts`              |
-| Medicine expiry intelligence     | Domain simulation; UI integration pending      | `server/domain/expiry.ts`                | `tests/domain/expiry.test.ts`                |
-| Smart resource redistribution    | Proposal, reasons and rejected alternatives    | `server/domain/redistributionPlanner.ts` | `tests/domain/redistributionPlanner.test.ts` |
-| Intelligent procurement planning | Domain calculation; UI/API integration pending | `server/domain/procurement.ts`           | `tests/domain/procurement.test.ts`           |
-| AI decision intelligence         | “Why this action?” panel (Gemini/template)     | `server/ai/geminiExplainer.ts`           | `tests/ai/geminiExplainer.test.ts`           |
+| Core feature                     | Screen                                      | Code path                                | Verification                                 |
+| -------------------------------- | ------------------------------------------- | ---------------------------------------- | -------------------------------------------- |
+| Predictive stockout intelligence | Watchlist and inventory table               | `server/domain/forecast.ts`              | `tests/domain/forecast.test.ts`              |
+| Medicine expiry intelligence     | FEFO watchlist                              | `server/domain/expiry.ts`                | `tests/domain/expiry.test.ts`                |
+| Smart resource redistribution    | Proposal, reasons and rejected alternatives | `server/domain/redistributionPlanner.ts` | `tests/domain/redistributionPlanner.test.ts` |
+| Intelligent procurement planning | Reorder recommendation panel                | `server/domain/procurement.ts`           | `tests/domain/procurement.test.ts`           |
+| AI decision intelligence         | “Why this action?” panel (Gemini/template)  | `server/ai/geminiExplainer.ts`           | `tests/ai/geminiExplainer.test.ts`           |
 
 ## Six scoring dimensions
 
 The supplied challenge description names Code Quality, Security, Efficiency, Testing, Accessibility, and Problem Statement Alignment but publishes no weights. This project treats all six as important; no numeric score or rank is predicted.
 
-| Dimension                   | Evidence in this slice                                                              | Remaining evidence needed                                               |
-| --------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Code Quality                | Strict TypeScript, shared schemas, separated layers, and lint                       | Final hardening and hostile-review audit                                |
-| Security                    | Helmet CSP, request body validation, no-store API, request-ID logs                  | Rate limits, permissions workflow, dependency audit and hardening tests |
-| Efficiency                  | `97.90 kB` JavaScript (`28.16 kB` gzip), `5.41 kB` CSS                              | Profiling and memoization only if measurements warrant it               |
-| Testing                     | 66 tests; `97.13%` statement / `88.42%` branch coverage                             | UI and built-server E2E checks                                          |
-| Accessibility               | Skip link, semantic headings/table, visible focus, live status and keyboard buttons | Axe/Lighthouse and zoom checks on the actual built/deployed UI          |
-| Problem Statement Alignment | Medicine X forecast, FEFO, transfers and procurement model                          | Procurement UI, role workflow and complete demo-readiness review        |
+| Dimension                   | Evidence in this slice                                                                  | Remaining evidence needed                                               |
+| --------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Code Quality                | Strict TypeScript, shared schemas, separated layers, and lint                           | Final hardening and hostile-review audit                                |
+| Security                    | Helmet CSP, request body validation, no-store API, request-ID logs                      | Rate limits, permissions workflow, dependency audit and hardening tests |
+| Efficiency                  | `105.10 kB` JavaScript (`30.18 kB` gzip), `6.32 kB` CSS                                 | Profiling and memoization only if measurements warrant it               |
+| Testing                     | 73 Vitest tests; `97.03%` statement / `88.23%` branch coverage; Playwright smoke passed | Live deployment and real-key verification                               |
+| Accessibility               | Skip link, semantic tables, visible focus, axe UI states, keyboard review               | Deployed Lighthouse and 200% zoom checks                                |
+| Problem Statement Alignment | Medicine X forecast, FEFO, redistribution, procurement, decision explanation            | Deployment, real-key path and complete demo-readiness review            |
 
 ## Assumptions and limits
 
@@ -68,7 +68,7 @@ npx prettier --check .
 npm run build
 ```
 
-The most recent completed local verification run passed 66 tests and measured `97.13%` overall statement coverage / `88.42%` branch coverage; `server/domain/` measured `97.83%` statement / `89.95%` branch coverage. The built JavaScript asset measured `97.90 kB` (`28.16 kB` gzip) and CSS `5.41 kB`. These are local measurements, not competition scores. Gemini's live response path has not been tested with a real API key.
+The most recent completed local verification run passed 73 tests and measured `97.03%` overall statement coverage / `88.23%` branch coverage; `server/domain/` measured `97.58%` statement / `89.82%` branch coverage. The built JavaScript asset measured `105.10 kB` (`30.18 kB` gzip) and CSS `6.32 kB`. These are local measurements, not competition scores. Gemini's live response path has not been tested with a real API key.
 
 ## Deployment
 

@@ -255,6 +255,7 @@ export const inventoryPositionSchema = z.strictObject({
 export const proposalRequestSchema = z.strictObject({
   scenarioId: z.enum(["medicine-x-stockout"]),
 });
+export const proposalIdSchema = identifier;
 
 /** Computed deterministic forecast output for one facility and medicine. */
 export const forecastResultSchema = z.strictObject({
@@ -278,6 +279,36 @@ export const explanationSchema = z.strictObject({
   suggestedAction: z.string().trim().min(1).max(300),
   caveats: z.array(z.string().trim().min(1).max(200)).max(10),
 });
+
+/** Batch-level expiry report tied to a synthetic facility and medicine. */
+export const expiryReportSchema = z.strictObject({
+  facilityId: identifier,
+  medicineId: identifier,
+  result: expirySimulationResultSchema,
+});
+
+/** Strict pagination contract for the append-only audit endpoint. */
+export const auditQuerySchema = z.strictObject({
+  cursor: z
+    .string()
+    .regex(/^\d{1,8}$/)
+    .optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+});
+
+/** Page of audit entries and the next offset cursor, if any. */
+export const auditPageSchema = z.strictObject({
+  items: z.array(auditEntrySchema).max(100),
+  nextCursor: z.string().nullable(),
+});
+
+/** Body accepted by the value-free simulated data-change audit endpoint. */
+export const dataChangeRequestSchema = z.strictObject({
+  entityId: identifier,
+});
+
+/** Empty strict body for approve/reject endpoints. */
+export const emptyRequestSchema = z.strictObject({});
 
 /** Fixed, computed facts permitted in an explanation request to Gemini. */
 export const aiExplanationFactsSchema = z.strictObject({
@@ -324,14 +355,40 @@ export const dashboardSchema = z.strictObject({
   batches: z.array(batchSchema).max(500),
   positions: z.array(inventoryPositionSchema).max(500),
   forecasts: z.array(forecastResultSchema).max(500),
+  expiryReports: z.array(expiryReportSchema).max(500),
+  procurementPlans: z.array(procurementPlanSchema).max(500),
   proposal: transferProposalSchema.nullable(),
   redistributionPlan: redistributionPlanSchema.nullable(),
+});
+
+/** Bounded prediction list response, labelled as synthetic. */
+export const predictionsResponseSchema = z.strictObject({
+  source: z.literal("synthetic"),
+  items: z.array(forecastResultSchema).max(500),
+});
+
+/** Bounded expiry report list response, labelled as synthetic. */
+export const expiryReportsResponseSchema = z.strictObject({
+  source: z.literal("synthetic"),
+  items: z.array(expiryReportSchema).max(500),
+});
+
+/** Bounded procurement plan list response, labelled as synthetic. */
+export const procurementPlansResponseSchema = z.strictObject({
+  source: z.literal("synthetic"),
+  items: z.array(procurementPlanSchema).max(500),
+});
+
+/** Bounded transfer list response for the simulated role workflow. */
+export const proposalsResponseSchema = z.strictObject({
+  items: z.array(transferProposalSchema).max(10_000),
 });
 
 /** Proposal response and its deterministic explanation provenance. */
 export const proposalResponseSchema = z.strictObject({
   proposal: transferProposalSchema,
   redistributionPlan: redistributionPlanSchema,
+  facts: aiExplanationFactsSchema,
   explanation: explanationSchema,
   source: z.enum(["gemini", "template"]),
 });

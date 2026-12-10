@@ -16,6 +16,19 @@ import type {
 const ENTITY_ID_MAX_LENGTH = 48;
 const AUDIT_ID_MAX_LENGTH = 48;
 
+/** Expected workflow failures mapped to safe HTTP status codes. */
+export class WorkflowError extends Error {
+  readonly type = "workflow_error";
+
+  constructor(
+    message: string,
+    readonly statusCode: 400 | 403 | 404 | 409,
+  ) {
+    super(message);
+    this.name = "WorkflowError";
+  }
+}
+
 /** Proposal status and audit details determined by an approver's decision. */
 interface ReviewOutcome {
   status: "approved" | "rejected";
@@ -40,13 +53,16 @@ export function recordProposalCreated(
   const actor = roleSchema.parse(actorRole);
   const candidate = transferProposalSchema.parse(proposal);
   if (actor === "viewer") {
-    throw new Error("Viewer role cannot create proposals.");
+    throw new WorkflowError("Viewer role cannot create proposals.", 403);
   }
   if (candidate.status !== "pending") {
-    throw new Error("Only pending proposals can enter the approval workflow.");
+    throw new WorkflowError(
+      "Only pending proposals can enter the approval workflow.",
+      409,
+    );
   }
   if (current.proposals.some((entry) => entry.id === candidate.id)) {
-    throw new Error("Proposal ID already exists.");
+    throw new WorkflowError("Proposal ID already exists.", 409);
   }
   const audit = createAuditEntry(
     auditId,
@@ -77,12 +93,12 @@ export function reviewTransferProposal(
   const decisionValue = workflowDecisionSchema.parse(decision);
   const candidateId = parseIdentifier(proposalId, "proposal ID");
   if (actor !== "approver") {
-    throw new Error("Only approvers may review proposals.");
+    throw new WorkflowError("Only approvers may review proposals.", 403);
   }
   const proposal = current.proposals.find((entry) => entry.id === candidateId);
-  if (!proposal) throw new Error("Proposal was not found.");
+  if (!proposal) throw new WorkflowError("Proposal was not found.", 404);
   if (proposal.status !== "pending") {
-    throw new Error("Only pending proposals may be reviewed.");
+    throw new WorkflowError("Only pending proposals may be reviewed.", 409);
   }
   const outcome = resolveReviewOutcome(decisionValue);
   const updated = current.proposals.map((entry) => {
@@ -126,7 +142,7 @@ export function recordDataChange(
   const current = workflowStateSchema.parse(state);
   const actor = roleSchema.parse(actorRole);
   if (actor === "viewer") {
-    throw new Error("Viewer role cannot record data changes.");
+    throw new WorkflowError("Viewer role cannot record data changes.", 403);
   }
   const audit = createAuditEntry(
     auditId,
@@ -163,7 +179,7 @@ function appendWorkflowChanges(
   audit: AuditEntry,
 ): WorkflowState {
   if (state.auditEntries.some((entry) => entry.id === audit.id)) {
-    throw new Error("Audit entry ID already exists.");
+    throw new WorkflowError("Audit entry ID already exists.", 409);
   }
   return workflowStateSchema.parse({
     proposals,
@@ -178,7 +194,7 @@ function parseIdentifier(
 ): string {
   const identifier = value.trim();
   if (identifier.length === 0 || identifier.length > maximumLength) {
-    throw new Error(`${name} is invalid.`);
+    throw new WorkflowError(`${name} is invalid.`, 400);
   }
   return identifier;
 }
