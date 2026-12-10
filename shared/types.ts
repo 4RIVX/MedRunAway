@@ -5,6 +5,10 @@ import type {
   consumptionRecordSchema,
   dashboardSchema,
   explanationSchema,
+  expiryActionSchema,
+  expiryBatchResultSchema,
+  expirySimulationInputSchema,
+  expirySimulationResultSchema,
   facilitySchema,
   forecastResultSchema,
   incomingOrderSchema,
@@ -23,6 +27,12 @@ export type Batch = z.infer<typeof batchSchema>;
 export type ConsumptionRecord = z.infer<typeof consumptionRecordSchema>;
 export type Dashboard = z.infer<typeof dashboardSchema>;
 export type DecisionExplanation = z.infer<typeof explanationSchema>;
+export type ExpiryAction = z.infer<typeof expiryActionSchema>;
+export type ExpiryBatchResult = z.infer<typeof expiryBatchResultSchema>;
+export type ExpirySimulationInput = z.infer<typeof expirySimulationInputSchema>;
+export type ExpirySimulationResult = z.infer<
+  typeof expirySimulationResultSchema
+>;
 export type Facility = z.infer<typeof facilitySchema>;
 export type ForecastResult = z.infer<typeof forecastResultSchema>;
 export type IncomingOrder = z.infer<typeof incomingOrderSchema>;

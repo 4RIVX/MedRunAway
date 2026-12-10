@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const identifier = z.string().trim().min(1).max(48);
 const shortLabel = z.string().trim().min(1).max(100);
-const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const dateOnly = z.iso.date();
 
 /** A facility's location, storage limit, and estimated transport context. */
 export const facilitySchema = z.strictObject({
@@ -28,6 +28,42 @@ export const batchSchema = z.strictObject({
   medicineId: identifier,
   quantity: z.number().int().min(0).max(10_000_000),
   expiresOn: dateOnly,
+});
+
+/** Batch-level expiry simulation input with bounded horizon and demand. */
+export const expirySimulationInputSchema = z.strictObject({
+  asOfDate: dateOnly,
+  horizonDays: z.number().int().min(1).max(365),
+  dailyDemand: z.number().min(0).max(100_000),
+  unitValue: z.number().min(0).max(10_000_000),
+  transportDays: z.number().int().min(0).max(365),
+  batches: z.array(batchSchema).max(500),
+});
+
+/** Suggested action for stock projected to expire. */
+export const expiryActionSchema = z.strictObject({
+  batchId: identifier,
+  action: z.enum(["use-first", "transfer", "discount", "write-off"]),
+  units: z.number().min(0).max(10_000_000),
+  daysUntilExpiry: z.number().int(),
+  priority: z.number().int().positive(),
+  reason: z.string().trim().min(1).max(300),
+});
+
+/** Projected batch stock after FEFO depletion and any expiry loss. */
+export const expiryBatchResultSchema = z.strictObject({
+  batchId: identifier,
+  remainingUnitsAtHorizon: z.number().min(0).max(10_000_000),
+  projectedExpiredUnits: z.number().min(0).max(10_000_000),
+  daysUntilExpiry: z.number().int(),
+});
+
+/** Complete FEFO expiry projection, value at risk, and ranked actions. */
+export const expirySimulationResultSchema = z.strictObject({
+  projectedExpiredUnits: z.number().min(0).max(10_000_000),
+  valueAtRisk: z.number().min(0).max(100_000_000_000),
+  batches: z.array(expiryBatchResultSchema).max(500),
+  rankedActions: z.array(expiryActionSchema).max(500),
 });
 
 /** A daily facility consumption observation. */
