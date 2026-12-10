@@ -1,6 +1,10 @@
 # MedRunway
 
-[![CI](https://github.com/4RIVX/MedRunAway/actions/workflows/ci.yml/badge.svg)](https://github.com/4RIVX/MedRunAway/actions/workflows/ci.yml)
+> Prevent essential-medicine stockouts before they happen—with transparent, constraint-checked planning.
+
+MedRunway is a synthetic-first medicine supply intelligence prototype. It turns inventory, consumption history, expiry data, and simulated replenishment into explainable shortage warnings and reviewable transfer or procurement recommendations. Calculations stay deterministic; optional Gemini only explains validated facts, and no physical stock movement occurs.
+
+[![CI](https://github.com/4RIVX/MedRunAway/actions/workflows/ci.yml/badge.svg)](https://github.com/4RIVX/MedRunAway/actions/workflows/ci.yml) · [Open the live demo](https://medrunway.onrender.com/)
 
 ## How this meets the problem statement
 
@@ -27,13 +31,16 @@
 - User roles are simulated; this is not authentication or a clinical system.
 - Challenge weights and evaluator details are unknown; no score or rank is predicted.
 
-## Chosen vertical
+## Product overview
 
-**Last-mile healthcare medicine supply intelligence.** MedRunway helps a planner spot a possible shortage and review a constrained redistribution recommendation before stock reaches zero.
+The core user question is: **Which essential medicines may run short, and can another facility safely help?** MedRunway answers with a forecast, expiry-aware transfer assessment, procurement fallback, and a recommendation that a person can review before taking any action.
 
-## Approach and logic
+### Why this demo is trustworthy
 
-The current slice is a single-origin TypeScript application. It computes a recency-weighted demand estimate, days of cover, a bounded variability range, FEFO expiry loss, and a constrained transfer plan using deterministic rules. The plan includes batch allocations and explicit rejected alternatives. When configured, Gemini supplies schema-checked narrative from allow-listed computed facts; otherwise the deterministic template is used. Neither path calculates quantities. All example inventory and consumption are synthetic, and there are no live integrations or physical stock actions.
+- **Deterministic decisions:** forecasts, FEFO expiry estimates, transfer quantities, and reorder calculations are computed in application code—not invented by a language model.
+- **Constraint-aware plans:** transfer checks account for donor reserves and buffers, transit cutoffs, recipient demand and capacity, and batch shelf life; rejected alternatives explain failed constraints.
+- **Grounded explanations:** the optional Gemini path receives allow-listed computed facts and is schema-checked; a deterministic template keeps the no-key demo usable.
+- **Human review and honest boundaries:** simulated approval and an append-only audit trail demonstrate the workflow, while synthetic-data labels and recommendation-only behavior avoid implying live operations.
 
 ## How it works
 

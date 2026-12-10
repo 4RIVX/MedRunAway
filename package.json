@@ -1,6 +1,7 @@
 {
   "name": "medrunway",
   "version": "1.0.0",
+  "description": "Synthetic-first medicine supply planning with explainable forecasts and constraint-checked recommendations.",
   "private": true,
   "type": "module",
   "engines": {
