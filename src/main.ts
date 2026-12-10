@@ -262,10 +262,17 @@ function createExpiryItem(report: ExpiryReport): HTMLLIElement {
   const facilityName = humanizeIdentifier(report.facilityId);
   heading.textContent = `${medicineName} at ${facilityName}`;
   const actionName = action ? humanizeIdentifier(action.action) : "";
+  const expiryTiming = action
+    ? action.daysUntilExpiry < 0
+      ? `${String(Math.abs(action.daysUntilExpiry))} days past expiry`
+      : `${String(action.daysUntilExpiry)} days until expiry`
+    : "";
   const actionText = action
-    ? [`${actionName} for ${String(action.units)} units`, action.reason].join(
-        ": ",
-      )
+    ? [
+        `${actionName} for ${String(action.units)} units`,
+        expiryTiming,
+        action.reason,
+      ].join(": ")
     : "No recovery action is indicated.";
   detail.textContent = [
     `${String(report.result.projectedExpiredUnits)} units projected to expire`,
@@ -299,6 +306,7 @@ function createProcurementItem(plan: ProcurementPlan): HTMLLIElement {
   const item = document.createElement("li");
   const heading = document.createElement("h3");
   const detail = document.createElement("p");
+  const reason = document.createElement("p");
   heading.textContent = [
     humanizeIdentifier(plan.medicineId),
     humanizeIdentifier(plan.facilityId),
@@ -313,7 +321,8 @@ function createProcurementItem(plan: ProcurementPlan): HTMLLIElement {
     `net available ${String(plan.netAvailableUnits)}`,
     humanizeIdentifier(plan.recommendation.supplierId),
   ].join(" · ");
-  item.append(heading, detail);
+  reason.textContent = plan.recommendation.reason;
+  item.append(heading, detail, reason);
   return item;
 }
 

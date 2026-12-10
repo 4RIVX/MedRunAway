@@ -68,6 +68,10 @@ describe("calculateProcurementPlan", () => {
     expect(plan.netAvailableUnits).toBe(17);
     expect(plan.targetStockUnits).toBe(68);
     expect(plan.recommendation.units).toBe(51);
+    expect(plan.recommendation.reason).toContain("Supplier lead time: 10 days");
+    expect(plan.recommendation.reason).toContain(
+      "minimum order quantity: 20 units",
+    );
   });
 
   it("applies supplier minimum quantity only when a reorder is needed", () => {

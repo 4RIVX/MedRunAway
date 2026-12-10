@@ -30,8 +30,24 @@ test("supports keyboard proposal review on the built server", async ({
     const asset = await page.request.get(assetPath);
     expect(asset.status()).toBe(200);
   }
-  await page.goto("/planner/overview");
+  await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Planning assumptions and limits" }),
+  ).toBeVisible();
+  await expect(page.locator("#forecast-list")).toContainText(
+    "4.0 days of cover",
+  );
+  await expect(page.locator("#forecast-list")).toContainText("high confidence");
+  await expect(page.locator("#expiry-list")).toContainText(
+    /days until expiry|days past expiry/,
+  );
+  await expect(page.locator("#procurement-list")).toContainText(
+    "Supplier lead time",
+  );
+  await expect(page.locator("#procurement-list")).toContainText(
+    "minimum order quantity",
+  );
   await page.keyboard.press("Tab");
   await expect(skipLink).toBeFocused();
   await page.keyboard.press("Enter");
@@ -42,6 +58,11 @@ test("supports keyboard proposal review on the built server", async ({
   await tryScenario.focus();
   await page.keyboard.press("Enter");
   await expect(status).toContainText("Proposal calculated.");
+  await expect(page.locator("#proposal-content")).toContainText("Facility B");
+  await expect(page.locator("#proposal-content")).toContainText("Facility A");
+  await expect(page.locator("#explanation-source")).toContainText(
+    "deterministic template",
+  );
   await expect(
     page.getByRole("heading", { name: "Why this action?" }),
   ).toBeFocused();

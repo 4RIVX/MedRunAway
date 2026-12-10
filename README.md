@@ -2,6 +2,29 @@
 
 [![CI](https://github.com/4RIVX/MedRunAway/actions/workflows/ci.yml/badge.svg)](https://github.com/4RIVX/MedRunAway/actions/workflows/ci.yml)
 
+## How this meets the problem statement
+
+| Requirement / expected outcome                                                                                                                                 | Screen                                                                | Implementation                                                                                     | Test evidence                                                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Predict shortages from inventory, historical consumption, and simulated supply-chain data                                                                      | Dashboard and forecast watchlist                                      | `server/domain/decision.ts`, `server/domain/forecast.ts`, `server/repositories/demoScenario.ts`    | `tests/domain/forecast.test.ts`, `tests/repositories/demoScenario.test.ts`                                                     |
+| Preserve the example quantities: X = A 5 / B 100 / C 20; Y = A 80 / B 10 / C 15; Z = A 20 / B 15 / C 120                                                       | Medicine inventory by facility                                        | `server/repositories/demoScenario.ts`                                                              | `tests/repositories/demoScenario.test.ts`                                                                                      |
+| Warn early with days of cover, demand range, and confidence; Medicine X at A is about four days                                                                | Watchlist and inventory table                                         | `server/domain/forecast.ts`, `src/main.ts`                                                         | `tests/domain/forecast.test.ts`; built-app assertions in `e2e/medrunway.spec.ts`                                               |
+| Simulate batch-level FEFO expiry, projected loss, value at risk, and recovery action                                                                           | FEFO watchlist                                                        | `server/domain/expiry.ts`, `src/main.ts`                                                           | `tests/domain/expiry.test.ts`, `tests/domain/analytics.test.ts`; `e2e/medrunway.spec.ts`                                       |
+| Recommend surplus-to-shortage transfers while checking transit cutoff, donor safety stock and buffer, recipient demand and capacity, and shelf life on arrival | Transfer proposal, reasons, and rejected alternatives                 | `server/domain/redistributionPlanner.ts`, `server/domain/decision.ts`, `src/main.ts`               | `tests/domain/redistributionPlanner.test.ts`; proposal flow in `e2e/medrunway.spec.ts`                                         |
+| Plan reorders using demand, lead time, supplier minimum order quantity, current stock, incoming orders, and approved transfers                                 | Reorder recommendations with calculation rationale                    | `server/domain/procurement.ts`, `server/domain/analytics.ts`, `src/main.ts`                        | `tests/domain/procurement.test.ts`, `tests/domain/analytics.test.ts`; `e2e/medrunway.spec.ts`                                  |
+| Explain each displayed recommendation with its relevant quantities and timing                                                                                  | FEFO and reorder panels; “Why this action?” transfer panel            | `server/domain/expiry.ts`, `server/domain/procurement.ts`, `server/ai/explainer.ts`, `src/main.ts` | `tests/domain/expiry.test.ts`, `tests/domain/procurement.test.ts`, `tests/ai/geminiExplainer.test.ts`; `e2e/medrunway.spec.ts` |
+| Provide an AI-assisted explanation of affected facilities and a suggested action, with a deterministic no-key fallback                                         | “Why this action?” panel with source label                            | `server/domain/decision.ts`, `server/ai/geminiExplainer.ts`, `server/ai/explainer.ts`              | `tests/ai/geminiExplainer.test.ts`; no-key demo path in `e2e/medrunway.spec.ts`                                                |
+| Require simulated human approval/rejection and retain an append-only audit trail; never dispatch stock                                                         | Transfer proposal and audit trail                                     | `server/domain/workflow.ts`, `server/routes/api.ts`, `src/main.ts`                                 | `tests/domain/workflow.test.ts`, `tests/api.test.ts`, `e2e/medrunway.spec.ts`                                                  |
+| Reach a ready Medicine X demo from the home screen without an API key                                                                                          | Home screen: click the scenario, select Approver, approve             | `index.html`, `src/main.ts`, `server/config/runtime.ts`                                            | Built-server home-to-approval flow in `e2e/medrunway.spec.ts`                                                                  |
+| Keep data provenance, assumptions, and limitations visible                                                                                                     | Header, provenance cards, and “Planning assumptions and limits” panel | `index.html`, `server/repositories/demoScenario.ts`                                                | Built-app assertions in `e2e/medrunway.spec.ts`                                                                                |
+
+## Assumptions and limits
+
+- All inventory, consumption, lead-time, and expiry records are synthetic; there are no live facility or supplier integrations.
+- Forecasts are deterministic planning estimates with an uncalibrated uncertainty band, not clinical advice or a guarantee.
+- Proposals and approvals are simulated only: no inventory is moved and no purchase order is placed.
+- The challenge weights and external evaluator implementation are unknown; this project does not predict a score or rank.
+
 ## Chosen vertical
 
 **Last-mile healthcare medicine supply intelligence.** MedRunway helps a planner spot a possible shortage and review a constrained redistribution recommendation before stock reaches zero.
@@ -22,56 +45,11 @@ The current slice is a single-origin TypeScript application. It computes a recen
 
 ## Try it in 30 seconds
 
-1. Install Node.js `20.19+` and run `npm ci`.
-2. Run `npm run dev` (builds the client and API, then starts the local server).
-3. Use **Try the Medicine X scenario**; Facility A is projected to run out in four days and the app proposes a transfer from Facility B.
+1. Open the [live demo](https://medrunway.onrender.com/) or install Node.js `20.19+`, run `npm ci`, then `npm run dev`.
+2. From the home screen, choose **Try the Medicine X scenario**.
+3. Select the simulated **Approver** role and approve the proposed transfer to see the audit entry.
 
-No API key or account is required for the synthetic demo.
-
-## Current feature-to-evidence map
-
-<table>
-  <thead>
-    <tr>
-      <th scope="col">Core feature</th>
-      <th scope="col">Screen</th>
-      <th scope="col">Code path</th>
-      <th scope="col">Verification</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <th scope="row">Predictive stockout intelligence</th>
-      <td>Watchlist and inventory table</td>
-      <td><code>server/domain/forecast.ts</code></td>
-      <td><code>tests/domain/forecast.test.ts</code></td>
-    </tr>
-    <tr>
-      <th scope="row">Medicine expiry intelligence</th>
-      <td>FEFO watchlist</td>
-      <td><code>server/domain/expiry.ts</code></td>
-      <td><code>tests/domain/expiry.test.ts</code></td>
-    </tr>
-    <tr>
-      <th scope="row">Smart resource redistribution</th>
-      <td>Proposal, reasons and rejected alternatives</td>
-      <td><code>server/domain/redistributionPlanner.ts</code></td>
-      <td><code>tests/domain/redistributionPlanner.test.ts</code></td>
-    </tr>
-    <tr>
-      <th scope="row">Intelligent procurement planning</th>
-      <td>Reorder recommendation panel</td>
-      <td><code>server/domain/procurement.ts</code></td>
-      <td><code>tests/domain/procurement.test.ts</code></td>
-    </tr>
-    <tr>
-      <th scope="row">AI decision intelligence</th>
-      <td>“Why this action?” panel (Gemini/template)</td>
-      <td><code>server/ai/geminiExplainer.ts</code></td>
-      <td><code>tests/ai/geminiExplainer.test.ts</code></td>
-    </tr>
-  </tbody>
-</table>
+No account or API key is required. The initial dashboard uses the seeded synthetic scenario.
 
 ## Six scoring dimensions
 
@@ -113,18 +91,11 @@ The supplied challenge description names Code Quality, Security, Efficiency, Tes
     </tr>
     <tr>
       <th scope="row">Problem Statement Alignment</th>
-      <td>Medicine X forecast, FEFO, redistribution, procurement and decision explanation</td>
-      <td>Deployment and complete demo-readiness review</td>
+      <td>Requirement-by-requirement screen, code, and test evidence above</td>
+      <td>External scoring weights and evaluator implementation remain unknown</td>
     </tr>
   </tbody>
 </table>
-
-## Assumptions and limits
-
-- The challenge weights, evaluator implementation, and exact external judging environment are **unknown**; all six dimensions are prioritized equally.
-- Seed data is synthetic: four facilities, twelve medicines, 90 dated consumption observations per position, batches, lead times, and incoming orders. Forecast uncertainty is a simple variability band and is not empirically calibrated.
-- Recommendations are for planning demonstration only. Approvals are simulated; no stock is dispatched, no purchase order is sent, and no clinical decision is made.
-- The Render free service is configured in `render.yaml`, but a live URL is not available until the repository is connected and a Render service is provisioned. Free services can cold-start after inactivity.
 
 ## Run checks
 
@@ -140,7 +111,7 @@ The most recent completed local verification run passed 76 tests and measured `9
 
 ## Deployment
 
-The Render Blueprint uses branch `main`, the free Node web-service plan, `npm ci && npm run build`, `npm start`, and `/api/health`. Review `render.yaml` and connect the repository in Render to provision the service. No live URL is claimed yet.
+The Render free-tier Blueprint uses branch `main`, `npm ci --include=dev && npm run build`, `npm start`, and `/api/health`. The deployed demo is [medrunway.onrender.com](https://medrunway.onrender.com/); Render free services may cold-start after inactivity.
 
 To enable Gemini outside demo mode, set `GEMINI_API_KEY` as a server-only environment variable and set `DEMO_MODE=false`; the app verifies that `GEMINI_MODEL` supports content generation before using it. Without a key, in demo mode, or on an AI error, explanations use the deterministic template. A real-key model call has not been verified in this environment.
 

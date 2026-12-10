@@ -158,7 +158,7 @@ function createRecommendation(
   cutoffDate: string,
 ): ProcurementRecommendation {
   const id = createRecommendationId(input);
-  const reason = `Reorder point ${String(reorderPoint)} = lead-time demand plus safety stock; target ${String(targetStockUnits)} through the ${String(input.planningHorizonDays)}-day horizon; ${String(netAvailableUnits)} net units include ${String(incomingOrderUnits)} due orders and ${String(acceptedTransferUnits)} approved transfers by ${cutoffDate}.`;
+  const reason = `Reorder point ${String(reorderPoint)} = ${String(input.supplier.leadTimeDays)} days of lead-time demand (${String(Math.ceil(input.dailyDemand * input.supplier.leadTimeDays))} units) plus ${String(Math.ceil(input.dailyDemand * input.safetyStockDays))} units of safety stock. Target ${String(targetStockUnits)} units through the ${String(input.planningHorizonDays)}-day horizon; ${String(netAvailableUnits)} net units include ${String(input.currentStockUnits)} on hand, ${String(incomingOrderUnits)} due-order, and ${String(acceptedTransferUnits)} approved-transfer units by ${cutoffDate}. Supplier lead time: ${String(input.supplier.leadTimeDays)} days; minimum order quantity: ${String(input.supplier.minimumOrderQuantity)} units; recommend ordering ${String(units)} units.`;
   return procurementRecommendationSchema.parse({
     id,
     facilityId: input.facilityId,
