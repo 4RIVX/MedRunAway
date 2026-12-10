@@ -130,13 +130,14 @@ export function createExplanationPrompt(input: unknown): string {
     "COMPUTED_FACTS_BEGIN",
     `medicine=${facts.medicineName}`,
     `recipient=${facts.recipientFacilityName}`,
-    `donor=${facts.donorFacilityName}`,
+    `donor=${facts.donorFacilityName ?? "none"}`,
     `days_of_cover=${String(facts.daysOfCover)}`,
     `daily_demand=${String(facts.dailyDemand)}`,
     `lead_time_days=${String(facts.leadTimeDays)}`,
     `transfer_units=${String(facts.transferUnits)}`,
     `donor_reserve_units=${String(facts.donorReserveUnits)}`,
     `forecast_confidence=${facts.confidence}`,
+    `shortage_drivers=${JSON.stringify(facts.shortageDrivers)}`,
     "COMPUTED_FACTS_END",
   ].join("\n");
 }
@@ -186,6 +187,14 @@ function validateGeneratedClaims(
     facts.leadTimeDays,
     facts.transferUnits,
     facts.donorReserveUnits,
+    ...facts.shortageDrivers.flatMap((driver) => [
+      driver.recentDailyDemand,
+      driver.historicalDailyDemand,
+      driver.trendPerDay,
+      driver.daysOfCover,
+      driver.leadTimeDays,
+      driver.expiringBatchCount,
+    ]),
   ]);
   for (const match of text.matchAll(NUMERIC_CLAIM_PATTERN)) {
     if (!allowedNumbers.has(Number(match[0]))) {
@@ -202,7 +211,8 @@ function validateNamedFacilities(
   const allowedNames = new Set([
     facts.medicineName,
     facts.recipientFacilityName,
-    facts.donorFacilityName,
+    ...(facts.donorFacilityName ? [facts.donorFacilityName] : []),
+    ...facts.shortageDrivers.map((driver) => driver.facilityName),
   ]);
   const allowedIdentifiers = new Set(
     [...allowedNames].map((name) => name.toLowerCase().replace(" ", "-")),

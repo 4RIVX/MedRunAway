@@ -22,6 +22,19 @@ const facts: AIExplanationFacts = {
   transferUnits: 13,
   donorReserveUnits: 37,
   confidence: "high",
+  shortageDrivers: [
+    {
+      facilityName: "Facility A",
+      reasons: ["cover_below_lead_time", "no_incoming_order"],
+      recentDailyDemand: 1.25,
+      historicalDailyDemand: 1.1,
+      trendPerDay: 0.02,
+      daysOfCover: 4,
+      leadTimeDays: 8,
+      incomingOrderStatus: "none",
+      expiringBatchCount: 0,
+    },
+  ],
 };
 
 const fallback: DecisionExplanation = {
@@ -106,6 +119,7 @@ describe("bounded Gemini explanations", () => {
     expect(calls.list).toBe(1);
     expect(calls.generate).toBe(1);
     expect(calls.prompts[0]).toContain("COMPUTED_FACTS_BEGIN");
+    expect(calls.prompts[0]).toContain('"cover_below_lead_time"');
   });
 
   it("retries malformed JSON then falls back", async () => {

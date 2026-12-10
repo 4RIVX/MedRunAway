@@ -3,6 +3,7 @@ import {
   dashboardSchema,
   expiryReportsResponseSchema,
   procurementPlansResponseSchema,
+  proposalRequestSchema,
   proposalResponseSchema,
   proposalsResponseSchema,
   roleSchema,
@@ -49,6 +50,7 @@ const cancelButton = requiredElement("cancel-button", HTMLButtonElement);
 const refreshButton = requiredElement("refresh-button", HTMLButtonElement);
 const proposeButton = requiredElement("propose-button", HTMLButtonElement);
 const demoRoleSelect = requiredElement("demo-role", HTMLSelectElement);
+const demoMedicineSelect = requiredElement("demo-medicine", HTMLSelectElement);
 const expirySummary = requiredElement("expiry-summary", HTMLParagraphElement);
 const expiryList = requiredElement("expiry-list", HTMLUListElement);
 const procurementSummary = requiredElement(
@@ -113,7 +115,11 @@ async function requestProposal(): Promise<void> {
             "Content-Type": "application/json",
             ...getRoleHeaders(),
           },
-          body: JSON.stringify({ scenarioId: "medicine-x-stockout" }),
+          body: JSON.stringify(
+            proposalRequestSchema.parse({
+              scenarioId: demoMedicineSelect.value,
+            }),
+          ),
         },
         controller.signal,
       ),
@@ -601,13 +607,17 @@ function renderProposal(result: ProposalResponse): void {
   const proposalText = document.createElement("p");
   const transferDescription = plan.transfers.map(describeTransfer).join("; ");
   const transferNoun = plan.transfers.length === 1 ? "transfer" : "transfers";
-  proposalText.textContent = [
-    `Proposed ${transferNoun}`,
-    transferDescription,
-    "Pending simulated approval",
-  ].join(" · ");
+  proposalText.textContent = proposal
+    ? [
+        `Proposed ${transferNoun}`,
+        transferDescription,
+        "Pending simulated approval",
+      ].join(" · ")
+    : "No safe transfer is proposed for this selected medicine.";
   const proposalReason = document.createElement("p");
-  proposalReason.textContent = proposal.reason;
+  proposalReason.textContent =
+    proposal?.reason ??
+    "No transfer was created; review the constrained alternatives and procurement fallback.";
   const planSummary = document.createElement("p");
   const allocatedUnits = String(plan.allocatedUnits);
   const requestedUnits = String(plan.requestedUnits);
@@ -622,7 +632,9 @@ function renderProposal(result: ProposalResponse): void {
   const alternatives = document.createElement("ul");
   alternatives.setAttribute("aria-label", "Rejected donor alternatives");
   if (plan.rejectedAlternatives.length === 0) {
-    alternatives.append(createListItem("No donor alternatives were rejected."));
+    alternatives.append(
+      createListItem("No donor alternatives were rejected by this plan."),
+    );
   }
   for (const alternative of plan.rejectedAlternatives) {
     alternatives.append(
@@ -641,7 +653,8 @@ function renderProposal(result: ProposalResponse): void {
     planSummary,
     reasons,
     alternatives,
-    createReviewActions(proposal),
+    ...(proposal ? [createReviewActions(proposal)] : []),
+    createProcurementFallback(result.procurementFallback),
   );
   const why = document.createElement("p");
   why.textContent = result.explanation.why;
@@ -651,6 +664,15 @@ function renderProposal(result: ProposalResponse): void {
   const computedFacts = [
     { label: "Medicine", value: result.facts.medicineName },
     { label: "Recipient", value: result.facts.recipientFacilityName },
+    {
+      label: "Affected facilities",
+      value:
+        result.explanation.affectedFacilities.join(", ") || "None identified",
+    },
+    {
+      label: "Donor",
+      value: result.facts.donorFacilityName ?? "No donor selected",
+    },
     { label: "Days of cover", value: formatDays(result.facts.daysOfCover) },
     {
       label: "Daily demand",
@@ -673,6 +695,15 @@ function renderProposal(result: ProposalResponse): void {
   for (const fact of computedFacts) appendFact(facts, fact.label, fact.value);
   const action = document.createElement("p");
   action.textContent = result.explanation.suggestedAction;
+  const driverList = document.createElement("ul");
+  driverList.setAttribute("aria-label", "Computed shortage drivers");
+  for (const driver of result.facts.shortageDrivers) {
+    driverList.append(createListItem(describeShortageDriver(driver)));
+  }
+  if (driverList.childElementCount === 0)
+    driverList.append(
+      createListItem("No computed near-term shortage drivers."),
+    );
   const caveats = document.createElement("ul");
   for (const caveat of result.explanation.caveats)
     caveats.append(createListItem(caveat));
@@ -680,7 +711,33 @@ function renderProposal(result: ProposalResponse): void {
     result.source === "gemini"
       ? "Explanation source: Gemini (schema checked; computed facts only)."
       : "Explanation source: deterministic template.";
-  explanationContent.replaceChildren(facts, why, action, caveats);
+  explanationContent.replaceChildren(facts, why, driverList, action, caveats);
+}
+
+function createProcurementFallback(
+  plan: ProcurementPlan,
+): HTMLParagraphElement {
+  const fallback = document.createElement("p");
+  fallback.textContent = `Procurement fallback: ${String(plan.recommendation.units)} units recommended. ${plan.recommendation.reason}`;
+  return fallback;
+}
+
+function describeShortageDriver(
+  driver: ProposalResponse["facts"]["shortageDrivers"][number],
+): string {
+  const labels: Record<
+    ProposalResponse["facts"]["shortageDrivers"][number]["reasons"][number],
+    string
+  > = {
+    recent_demand_above_history: `recent demand ${formatUnits(driver.recentDailyDemand)} units/day exceeds historical ${formatUnits(driver.historicalDailyDemand)} units/day`,
+    upward_trend: `demand trend is increasing by ${formatUnits(driver.trendPerDay)} units/day`,
+    cover_below_lead_time: `${formatDays(driver.daysOfCover)} days of cover is below the ${String(driver.leadTimeDays)}-day supplier lead time`,
+    no_incoming_order: "no incoming order is recorded",
+    incoming_order_after_stockout:
+      "the next incoming order is later than projected stockout",
+    batch_expires_before_use: `${String(driver.expiringBatchCount)} batch(es) are projected to expire before use`,
+  };
+  return `${driver.facilityName}: ${driver.reasons.map((reason) => labels[reason]).join("; ")}`;
 }
 
 function createListItem(text: string): HTMLLIElement {

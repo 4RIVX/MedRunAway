@@ -258,7 +258,11 @@ export const inventoryPositionSchema = z.strictObject({
 
 /** Request fields accepted by the safe, fixed demo workflow. */
 export const proposalRequestSchema = z.strictObject({
-  scenarioId: z.enum(["medicine-x-stockout"]),
+  scenarioId: z.enum([
+    "medicine-x-stockout",
+    "medicine-y-stockout",
+    "medicine-z-stockout",
+  ]),
 });
 export const proposalIdSchema = identifier;
 
@@ -337,18 +341,47 @@ export const aiExplanationFactsSchema = z.strictObject({
     "Facility C",
     "Facility D",
   ]),
-  donorFacilityName: z.enum([
-    "Facility A",
-    "Facility B",
-    "Facility C",
-    "Facility D",
-  ]),
+  donorFacilityName: z
+    .enum(["Facility A", "Facility B", "Facility C", "Facility D"])
+    .nullable(),
   daysOfCover: z.number().min(0).max(365),
   dailyDemand: z.number().min(0).max(100_000),
   leadTimeDays: z.number().int().min(0).max(365),
-  transferUnits: z.number().int().positive().max(10_000_000),
+  transferUnits: z.number().int().min(0).max(10_000_000),
   donorReserveUnits: z.number().int().min(0).max(10_000_000),
   confidence: z.enum(["low", "medium", "high"]),
+  shortageDrivers: z
+    .array(
+      z.strictObject({
+        facilityName: z.enum([
+          "Facility A",
+          "Facility B",
+          "Facility C",
+          "Facility D",
+        ]),
+        reasons: z
+          .array(
+            z.enum([
+              "recent_demand_above_history",
+              "upward_trend",
+              "cover_below_lead_time",
+              "no_incoming_order",
+              "incoming_order_after_stockout",
+              "batch_expires_before_use",
+            ]),
+          )
+          .min(1)
+          .max(6),
+        recentDailyDemand: z.number().min(0).max(100_000),
+        historicalDailyDemand: z.number().min(0).max(100_000),
+        trendPerDay: z.number().min(-100_000).max(100_000),
+        daysOfCover: z.number().min(0).max(365).nullable(),
+        leadTimeDays: z.number().int().min(0).max(365),
+        incomingOrderStatus: z.enum(["none", "late", "on_time"]),
+        expiringBatchCount: z.number().int().min(0).max(500),
+      }),
+    )
+    .max(20),
 });
 
 /** Complete synthetic dashboard payload rendered by the client. */
@@ -391,9 +424,10 @@ export const proposalsResponseSchema = z.strictObject({
 
 /** Proposal response and its deterministic explanation provenance. */
 export const proposalResponseSchema = z.strictObject({
-  proposal: transferProposalSchema,
+  proposal: transferProposalSchema.nullable(),
   redistributionPlan: redistributionPlanSchema,
   facts: aiExplanationFactsSchema,
   explanation: explanationSchema,
   source: z.enum(["gemini", "template"]),
+  procurementFallback: procurementPlanSchema,
 });

@@ -81,7 +81,7 @@ it("keeps loading, empty, proposal, review, and error states accessible", async 
   const html = await readFile(resolve(process.cwd(), "index.html"), "utf8");
   const dashboard = buildDashboard();
   const proposalResponse = await buildProposalResponse();
-  if (!proposalResponse)
+  if (!proposalResponse?.proposal)
     throw new Error("Synthetic proposal fixture is missing.");
   const proposals: TransferProposal[] = [];
   const auditEntries: AuditEntry[] = [];
@@ -141,7 +141,7 @@ it("keeps loading, empty, proposal, review, and error states accessible", async 
         ...proposalResponse.redistributionPlan,
         transfers: proposalResponse.redistributionPlan.transfers.map(
           (transfer) =>
-            transfer.id === proposalResponse.proposal.id ? proposal : transfer,
+            transfer.id === proposalResponse.proposal?.id ? proposal : transfer,
         ),
       };
       const result = proposalResponseSchema.parse({

@@ -36,7 +36,7 @@
             class="button button-primary"
             type="button"
           >
-            Try the Medicine X scenario
+            Run selected medicine scenario
           </button>
           <button
             id="refresh-button"
@@ -53,6 +53,18 @@
           >
             Cancel request
           </button>
+          <div class="role-control">
+            <label for="demo-medicine">Seeded medicine scenario</label>
+            <select id="demo-medicine" aria-describedby="medicine-note">
+              <option value="medicine-x-stockout">Medicine X</option>
+              <option value="medicine-y-stockout">Medicine Y</option>
+              <option value="medicine-z-stockout">Medicine Z</option>
+            </select>
+            <p id="medicine-note" class="method-note">
+              Runs the same Facility A shortage and redistribution checks for
+              the selected synthetic medicine.
+            </p>
+          </div>
           <div class="role-control">
             <label for="demo-role">Simulated demo role</label>
             <select id="demo-role" aria-describedby="role-note">

@@ -136,8 +136,8 @@ describe("API safety and demo workflow", () => {
     expect(invalid.status).toBe(400);
     expect(valid.status).toBe(201);
     const result = proposalResponseSchema.parse(await valid.json());
-    expect(result.proposal.donorFacilityId).toBe("facility-b");
-    expect(result.proposal.recipientFacilityId).toBe("facility-a");
+    expect(result.proposal?.donorFacilityId).toBe("facility-b");
+    expect(result.proposal?.recipientFacilityId).toBe("facility-a");
     expect(result.source).toBe("template");
   });
 
@@ -253,7 +253,9 @@ describe("API safety and demo workflow", () => {
       "planner",
     );
     const created = proposalResponseSchema.parse(await createdResponse.json());
-    const proposalId = created.proposal.id;
+    const proposalId = created.proposal?.id;
+    expect(proposalId).toBeTruthy();
+    if (!proposalId) throw new Error("Expected a proposal for Medicine X.");
     const approvedResponse = await postJson(
       baseUrl,
       `/api/proposals/${proposalId}/approve`,

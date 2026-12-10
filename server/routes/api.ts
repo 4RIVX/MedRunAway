@@ -138,7 +138,7 @@ export function createApiRouter(
         });
         return;
       }
-      const result = await buildProposalResponse();
+      const result = await buildProposalResponse(parsedRequest.data.scenarioId);
       if (!result) {
         response.status(409).json({
           error:
@@ -146,17 +146,21 @@ export function createApiRouter(
         });
         return;
       }
-      const proposal = workflow.createProposal(
-        result.proposal,
-        actorRole,
-        new Date().toISOString(),
-      );
-      const redistributionPlan = {
-        ...result.redistributionPlan,
-        transfers: result.redistributionPlan.transfers.map((transfer) =>
-          transfer.id === result.proposal.id ? proposal : transfer,
-        ),
-      };
+      const proposal = result.proposal
+        ? workflow.createProposal(
+            result.proposal,
+            actorRole,
+            new Date().toISOString(),
+          )
+        : null;
+      const redistributionPlan = proposal
+        ? {
+            ...result.redistributionPlan,
+            transfers: result.redistributionPlan.transfers.map((transfer) =>
+              transfer.id === result.proposal?.id ? proposal : transfer,
+            ),
+          }
+        : result.redistributionPlan;
       response.status(201).json(
         proposalResponseSchema.parse({
           ...result,

@@ -39,7 +39,31 @@ describe("Medicine X redistribution", () => {
     const response = await buildProposalResponse();
     expect(response?.explanation.why).toContain("4.0 days");
     expect(response?.source).toBe("template");
+    const driver = response?.facts.shortageDrivers[0];
+    expect(driver?.facilityName).toBe("Facility A");
+    expect(driver?.reasons).toContain("cover_below_lead_time");
+    expect(driver?.daysOfCover).toBe(4);
+    expect(driver?.leadTimeDays).toBe(8);
   });
+
+  it.each([
+    ["medicine-x-stockout", true],
+    ["medicine-y-stockout", false],
+    ["medicine-z-stockout", false],
+  ] as const)(
+    "returns an honest plan for %s",
+    async (scenarioId, hasTransfer) => {
+      const result = await buildProposalResponse(scenarioId);
+
+      expect(result).not.toBeNull();
+      expect(Boolean(result?.proposal)).toBe(hasTransfer);
+      expect(result?.procurementFallback.facilityId).toBe("facility-a");
+      if (!hasTransfer) {
+        expect(result?.redistributionPlan.transfers).toEqual([]);
+        expect(result?.explanation.suggestedAction).toMatch(/No safe transfer/);
+      }
+    },
+  );
 
   it("returns the constrained plan and short-dated donor batches in the dashboard", () => {
     const dashboard = buildDashboard();

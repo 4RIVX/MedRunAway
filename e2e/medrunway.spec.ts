@@ -15,7 +15,7 @@ test("supports keyboard proposal review on the built server", async ({
   const skipLink = page.getByRole("link", { name: "Skip to main content" });
   const main = page.getByRole("main");
   const tryScenario = page.getByRole("button", {
-    name: "Try the Medicine X scenario",
+    name: "Run selected medicine scenario",
   });
   page.on("console", (message) => {
     if (message.type() === "error") consoleErrors.push(message.text());
@@ -63,6 +63,9 @@ test("supports keyboard proposal review on the built server", async ({
   await expect(page.locator("#explanation-source")).toContainText(
     "deterministic template",
   );
+  await expect(page.locator("#explanation-content")).toContainText(
+    "cover is below the 8-day supplier lead time",
+  );
   await expect(
     page.getByRole("heading", { name: "Why this action?" }),
   ).toBeFocused();
@@ -87,5 +90,16 @@ test("supports keyboard proposal review on the built server", async ({
   await expect(status).toContainText("Proposal rejected.");
   await expect(page.getByText("proposal approved").first()).toBeVisible();
   await expectNoAccessibilityViolations(page);
+  for (const medicine of ["medicine-y-stockout", "medicine-z-stockout"]) {
+    await page.getByLabel("Seeded medicine scenario").selectOption(medicine);
+    await tryScenario.click();
+    await expect(status).toContainText("Proposal calculated.");
+    await expect(page.locator("#proposal-content")).toContainText(
+      "No safe transfer is proposed",
+    );
+    await expect(page.locator("#proposal-content")).toContainText(
+      "Procurement fallback:",
+    );
+  }
   expect(consoleErrors).toEqual([]);
 });
