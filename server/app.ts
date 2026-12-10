@@ -11,6 +11,7 @@ const BUILD_STATIC_DIRECTORY = resolve(process.cwd(), "dist/public");
 const STATIC_DIRECTORY = existsSync(BUILD_STATIC_DIRECTORY)
   ? BUILD_STATIC_DIRECTORY
   : resolve(process.cwd(), "public");
+const WELL_KNOWN_DIRECTORY = resolve(process.cwd(), "public", ".well-known");
 const SPA_INDEX_PATH = existsSync(resolve(BUILD_STATIC_DIRECTORY, "index.html"))
   ? resolve(BUILD_STATIC_DIRECTORY, "index.html")
   : resolve(process.cwd(), "index.html");
@@ -61,14 +62,27 @@ export function createApp(): express.Express {
   app.use(express.json({ limit: BODY_LIMIT, strict: true }));
   app.use("/api", createApiRouter());
   app.use(
+    "/.well-known",
+    express.static(WELL_KNOWN_DIRECTORY, {
+      dotfiles: "ignore",
+      index: false,
+      maxAge: 0,
+      immutable: false,
+    }),
+  );
+  app.use(
     express.static(STATIC_DIRECTORY, {
-      dotfiles: "allow",
+      dotfiles: "ignore",
       index: false,
       maxAge: runtimeConfig.NODE_ENV === "production" ? "1y" : 0,
       immutable: runtimeConfig.NODE_ENV === "production",
     }),
   );
   app.use((request, response, next) => {
+    if (request.path.split("/").some((segment) => segment.startsWith("."))) {
+      response.status(404).json({ error: "Not found." });
+      return;
+    }
     if (
       request.method !== "GET" ||
       request.path === "/api" ||

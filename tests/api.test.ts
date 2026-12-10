@@ -217,9 +217,49 @@ describe("API safety and demo workflow", () => {
     expect(contact.status).toBe(200);
     expect(contactText).toContain("Contact:");
     expect(contactText).toContain("Policy:");
+    expect(contactText).toContain(
+      "Canonical: https://medrunway.onrender.com/.well-known/security.txt",
+    );
     expect(policy).toContain("## Scope and threat model");
     expect(policy).toContain("Report security issues privately");
     expect(policy).toContain("Security Advisories");
+  });
+
+  it("returns 404 for dotfiles without hiding the well-known contact file", async () => {
+    const baseUrl = await startTestServer();
+    const environmentFile = await fetch(`${baseUrl}/.env`);
+    const gitConfig = await fetch(`${baseUrl}/.git/config`);
+    const securityContact = await fetch(`${baseUrl}/.well-known/security.txt`);
+
+    expect(environmentFile.status).toBe(404);
+    expect(gitConfig.status).toBe(404);
+    expect(securityContact.status).toBe(200);
+  });
+
+  it("never returns or logs a submitted API-key marker", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const error = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const baseUrl = await startTestServer();
+    const marker = "test-api-key-marker-never-expose";
+    const invalidBody = await postJson(
+      baseUrl,
+      "/api/proposals",
+      { scenarioId: "medicine-x-stockout", apiKey: marker },
+      "planner",
+    );
+    const invalidQuery = await fetch(
+      `${baseUrl}/api/dashboard?apiKey=${encodeURIComponent(marker)}`,
+    );
+    const responseText = `${await invalidBody.text()} ${await invalidQuery.text()}`;
+
+    expect(invalidBody.status).toBe(400);
+    expect(invalidQuery.status).toBe(400);
+    expect(responseText).not.toContain(marker);
+    expect(
+      JSON.stringify([...info.mock.calls, ...error.mock.calls]),
+    ).not.toContain(marker);
   });
 
   it("requires a role and blocks viewer mutations", async () => {
