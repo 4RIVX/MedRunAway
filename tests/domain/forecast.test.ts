@@ -56,4 +56,50 @@ describe("forecastStockout", () => {
     expect(result.trendPerDay).toBeGreaterThan(0);
     expect(result.stockoutDays).toBeLessThan(4);
   });
+
+  it("ignores missing days rather than treating them as zero consumption", () => {
+    const scenario = getDemoScenario();
+    const position = scenario.positions[0];
+    const facility = scenario.facilities[0];
+    if (!position || !facility)
+      throw new Error("Medicine X demo fixture is incomplete.");
+
+    const result = forecastStockout(
+      { ...position, history: [1, 1, null, 1, 1, null, 1] },
+      facility,
+    );
+
+    expect(result.dailyDemand).toBe(1);
+    expect(result.lowConfidence).toBe(true);
+  });
+
+  it("limits an isolated spike's influence and flags its uncertainty", () => {
+    const scenario = getDemoScenario();
+    const position = scenario.positions[0];
+    const facility = scenario.facilities[0];
+    if (!position || !facility)
+      throw new Error("Medicine X demo fixture is incomplete.");
+
+    const result = forecastStockout(
+      { ...position, history: [...Array.from({ length: 27 }, () => 1), 100] },
+      facility,
+    );
+
+    expect(result.dailyDemand).toBeLessThan(3);
+    expect(result.lowConfidence).toBe(true);
+    expect(result.upperDailyDemand).toBeGreaterThan(result.dailyDemand);
+  });
+
+  it("flags stockout risk when estimated cover is shorter than replenishment lead time", () => {
+    const scenario = getDemoScenario();
+    const position = scenario.positions[0];
+    const facility = scenario.facilities[0];
+    if (!position || !facility)
+      throw new Error("Medicine X demo fixture is incomplete.");
+
+    const result = forecastStockout(position, facility, 5);
+
+    expect(result.leadTimeDays).toBe(5);
+    expect(result.stockoutBeforeLeadTime).toBe(true);
+  });
 });

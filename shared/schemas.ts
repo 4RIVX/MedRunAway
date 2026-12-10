@@ -101,7 +101,7 @@ export const inventoryPositionSchema = z.strictObject({
   facilityId: identifier,
   medicineId: identifier,
   units: z.number().int().min(0).max(10_000_000),
-  history: z.array(z.number().min(0).max(100_000)).max(90),
+  history: z.array(z.number().min(0).max(100_000).nullable()).max(90),
 });
 
 /** Request fields accepted by the safe, fixed demo workflow. */
