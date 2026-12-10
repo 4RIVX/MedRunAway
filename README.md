@@ -83,7 +83,7 @@ The supplied challenge description names Code Quality, Security, Efficiency, Tes
     </tr>
     <tr>
       <th scope="row">Testing</th>
-      <td>81 tests; 95.44% statements, 81.18% branches; built-server Playwright E2E passed</td>
+      <td>88 tests; 95.71% statements, 83.10% branches, 96.96% functions, 96.89% lines; built-server Playwright E2E passed</td>
       <td>Real-key Gemini behavior has not been tested.</td>
     </tr>
     <tr>
@@ -109,7 +109,7 @@ npx prettier --check .
 npm run build
 ```
 
-The most recent completed local verification run passed 81 tests and measured `95.44%` overall statement coverage / `81.18%` branch coverage; Vitest enforces `95%` statements and `87%` branches for `server/domain/`. The built JavaScript asset measured `107.49 kB` (`30.87 kB` gzip) and CSS `6.32 kB`. The Playwright smoke passed on the built server. These are local measurements, not competition scores. Gemini's live response path has not been tested with a real API key.
+The latest complete verification measured `95.71%` statements, `83.10%` branches, `96.96%` functions, and `96.89%` lines across 88 tests. Vitest enforces these rounded-down global thresholds (`95%`, `83%`, `96%`, and `96%` respectively), plus `96%` statements and `88%` branches for `server/domain/`. Files below 90% branch coverage on that run: `server/app.ts` (71.42%), `server/ai/explainer.ts` (75%), `server/ai/geminiClient.ts` (85.71%), `server/ai/geminiExplainer.ts` (80.48%), `server/domain/analytics.ts` (88.23%), `server/domain/decision.ts` (85%), `server/domain/expiry.ts` (85.29%), `server/domain/workflow.ts` (88%), `server/lib/rateLimiter.ts` (46.66%), `server/repositories/demoScenario.ts` (85.71%), `server/repositories/inMemoryWorkflowRepository.ts` (75%), `server/routes/api.ts` (85.10%), and `src/main.ts` (78.44%). The built JavaScript grew from `105.35 kB` to `107.49 kB` (+2.03%; below the 5% cap), with gzip size `30.87 kB` and CSS `6.32 kB`. These are local measurements, not competition scores. The live Gemini response path has not been tested with a real API key.
 
 ## Deployment
 

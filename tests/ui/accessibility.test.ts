@@ -13,7 +13,12 @@ import {
   auditPageSchema,
   proposalResponseSchema,
 } from "../../shared/schemas.js";
-import type { AuditEntry, Role, TransferProposal } from "../../shared/types.js";
+import type {
+  AuditEntry,
+  ProposalRequest,
+  Role,
+  TransferProposal,
+} from "../../shared/types.js";
 
 const canvasContextDescriptor = Object.getOwnPropertyDescriptor(
   HTMLCanvasElement.prototype,
@@ -132,6 +137,14 @@ it("keeps loading, empty, proposal, review, and error states accessible", async 
       return jsonResponse({ items: proposals });
     }
     if (path === "/api/proposals" && method === "POST") {
+      const requestBody = JSON.parse(
+        typeof init?.body === "string" ? init.body : "{}",
+      ) as ProposalRequest;
+      if (requestBody.scenarioId !== "medicine-x-stockout") {
+        const noTransfer = await buildProposalResponse(requestBody.scenarioId);
+        if (!noTransfer) throw new Error("Selected demo plan is unavailable.");
+        return jsonResponse(noTransfer, 201);
+      }
       proposalSequence += 1;
       const proposal = {
         ...proposalResponse.proposal,
@@ -223,6 +236,21 @@ it("keeps loading, empty, proposal, review, and error states accessible", async 
   expect(document.activeElement?.id).toBe("explanation-heading");
   await expectNoAccessibilityViolations();
 
+  const medicineSelect = document.getElementById("demo-medicine");
+  if (!(medicineSelect instanceof HTMLSelectElement))
+    throw new Error("Medicine selector is missing.");
+  medicineSelect.value = "medicine-y-stockout";
+  document.getElementById("propose-button")?.click();
+  await waitForStatus("Proposal calculated.");
+  expect(document.querySelector(".review-actions")).toBeNull();
+  expect(document.getElementById("proposal-content")?.textContent).toContain(
+    "Procurement fallback:",
+  );
+  await expectNoAccessibilityViolations();
+  medicineSelect.value = "medicine-x-stockout";
+  document.getElementById("propose-button")?.click();
+  await waitForStatus("Proposal calculated.");
+
   const roleSelect = document.getElementById("demo-role");
   if (!(roleSelect instanceof HTMLSelectElement))
     throw new Error("Role selector is missing.");
@@ -259,7 +287,7 @@ it("keeps loading, empty, proposal, review, and error states accessible", async 
   expect(loadMore.disabled).toBe(false);
   loadMore.click();
   await waitForStatus("Audit events loaded.");
-  expect(document.getElementById("audit-status")?.textContent).toContain("12");
+  expect(document.getElementById("audit-status")?.textContent).toContain("13");
   await expectNoAccessibilityViolations();
 
   delayDashboard = true;

@@ -7,9 +7,22 @@ async function expectNoAccessibilityViolations(page: Page): Promise<void> {
   expect(results.violations).toEqual([]);
 }
 
+async function expectAccessibilityMatrix(page: Page): Promise<void> {
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await expectNoAccessibilityViolations(page);
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ colorScheme: "light" });
+}
+
 test("supports keyboard proposal review on the built server", async ({
   page,
 }) => {
+  test.setTimeout(120_000);
   const consoleErrors: string[] = [];
   const status = page.locator("#status-message");
   const skipLink = page.getByRole("link", { name: "Skip to main content" });
@@ -39,6 +52,9 @@ test("supports keyboard proposal review on the built server", async ({
     "4.0 days of cover",
   );
   await expect(page.locator("#forecast-list")).toContainText("high confidence");
+  await expect(page.locator("#audit-list")).toContainText(
+    "No audit events have been recorded.",
+  );
   await expect(page.locator("#expiry-list")).toContainText(
     /days until expiry|days past expiry/,
   );
@@ -53,7 +69,17 @@ test("supports keyboard proposal review on the built server", async ({
   await page.keyboard.press("Enter");
   await expect(main).toBeFocused();
   await expect(status).toContainText("Synthetic dashboard ready.");
-  await expectNoAccessibilityViolations(page);
+  expect(await page.locator("html").getAttribute("lang")).toBeTruthy();
+  await expectAccessibilityMatrix(page);
+  await page.setViewportSize({ width: 320, height: 900 });
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
+  await page.setViewportSize({ width: 1280, height: 900 });
 
   await tryScenario.focus();
   await page.keyboard.press("Enter");
@@ -69,17 +95,17 @@ test("supports keyboard proposal review on the built server", async ({
   await expect(
     page.getByRole("heading", { name: "Why this action?" }),
   ).toBeFocused();
-  await expectNoAccessibilityViolations(page);
+  await expectAccessibilityMatrix(page);
 
   await page.getByLabel("Simulated demo role").selectOption("approver");
   await expect(status).toContainText("Synthetic dashboard ready.");
   const approveButton = page.getByRole("button", { name: "Approve proposal" });
   await expect(approveButton).toBeVisible();
-  await expectNoAccessibilityViolations(page);
+  await expectAccessibilityMatrix(page);
   await approveButton.focus();
   await page.keyboard.press("Enter");
   await expect(status).toContainText("Proposal approved.");
-  await expectNoAccessibilityViolations(page);
+  await expectAccessibilityMatrix(page);
 
   await tryScenario.click();
   await expect(status).toContainText("Proposal calculated.");
@@ -100,6 +126,18 @@ test("supports keyboard proposal review on the built server", async ({
     await expect(page.locator("#proposal-content")).toContainText(
       "Procurement fallback:",
     );
+    await expectAccessibilityMatrix(page);
   }
+  await page.route("**/api/dashboard", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ unexpected: "Synthetic malformed dashboard." }),
+    }),
+  );
+  await page.getByRole("button", { name: "Refresh dashboard" }).click();
+  await expect(status).toContainText("The request did not complete.");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expectAccessibilityMatrix(page);
   expect(consoleErrors).toEqual([]);
 });

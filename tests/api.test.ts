@@ -269,6 +269,38 @@ describe("API safety and demo workflow", () => {
     expect(securityContact.status).toBe(200);
   });
 
+  it("rejects malformed audit pagination and non-empty review requests", async () => {
+    const baseUrl = await startTestServer();
+    const invalidAudit = await fetch(`${baseUrl}/api/audit?limit=99999`, {
+      headers: { "X-Demo-Role": "viewer" },
+    });
+    const invalidReview = await postJson(
+      baseUrl,
+      "/api/proposals/proposal-example/approve",
+      { unexpected: true },
+      "approver",
+    );
+
+    expect(invalidAudit.status).toBe(400);
+    expect(invalidReview.status).toBe(400);
+  });
+
+  it("returns a no-transfer proposal result without inventing a transfer", async () => {
+    const baseUrl = await startTestServer();
+    const response = await postJson(
+      baseUrl,
+      "/api/proposals",
+      { scenarioId: "medicine-y-stockout" },
+      "planner",
+    );
+    const result = proposalResponseSchema.parse(await response.json());
+
+    expect(response.status).toBe(201);
+    expect(result.proposal).toBeNull();
+    expect(result.redistributionPlan.transfers).toEqual([]);
+    expect(result.procurementFallback.medicineId).toBe("medicine-y");
+  });
+
   it("only gives hashed assets a year-long immutable cache", async () => {
     const baseUrl = await startTestServer();
     const shortCachePaths = [

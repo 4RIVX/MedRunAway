@@ -11,11 +11,13 @@ export default defineConfig({
       exclude: ["**/*.test.ts", "shared/types.ts", "server/index.ts", "e2e/**"],
       reporter: ["text", "html"],
       thresholds: {
-        statements: 92,
-        branches: 79,
+        statements: 95,
+        branches: 83,
+        functions: 96,
+        lines: 96,
         "server/domain/**/*.ts": {
-          statements: 95,
-          branches: 87,
+          statements: 96,
+          branches: 88,
         },
       },
     },

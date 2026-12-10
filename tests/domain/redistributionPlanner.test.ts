@@ -50,6 +50,62 @@ function makeInput(
 }
 
 describe("recommendRedistribution", () => {
+  it("preserves stock, donor reserve, transit, and expiry invariants across inputs", () => {
+    for (let caseNumber = 1; caseNumber <= 24; caseNumber += 1) {
+      const donor = makeDonor("facility-b", {
+        onHandUnits: 20 + caseNumber,
+        dailyDemand: caseNumber % 3,
+        safetyStockUnits: caseNumber % 4,
+        postTransferBufferDays: caseNumber % 5,
+        transportDays: (caseNumber % 4) + 1,
+        batches: [
+          {
+            id: `lot-${String(caseNumber)}`,
+            facilityId: "facility-b",
+            medicineId: "medicine-x",
+            quantity: 20 + caseNumber,
+            expiresOn: "2026-02-01",
+          },
+        ],
+      });
+      const input = makeInput([donor], {
+        recipientStockoutDays: donor.transportDays + 4,
+        recipientDemandUnits: caseNumber + 2,
+        recipientAvailableCapacityUnits: caseNumber + 1,
+      });
+      const plan = recommendRedistribution(input);
+      const requiredReserve =
+        donor.safetyStockUnits +
+        Math.ceil(donor.dailyDemand * donor.postTransferBufferDays);
+      const expiryDays =
+        (Date.parse("2026-02-01T00:00:00.000Z") -
+          Date.parse(`${input.asOfDate}T00:00:00.000Z`)) /
+        86_400_000;
+
+      expect(plan.allocatedUnits).toBeGreaterThanOrEqual(0);
+      expect(plan.unallocatedUnits).toBeGreaterThanOrEqual(0);
+      expect(plan.allocatedUnits).toBeLessThanOrEqual(
+        input.recipientDemandUnits,
+      );
+      expect(plan.allocatedUnits).toBeLessThanOrEqual(
+        input.recipientAvailableCapacityUnits,
+      );
+      for (const transfer of plan.transfers) {
+        expect(transfer.units).toBeGreaterThan(0);
+        expect(donor.onHandUnits - transfer.units).toBeGreaterThanOrEqual(
+          requiredReserve,
+        );
+        expect(donor.transportDays).toBeLessThan(input.recipientStockoutDays);
+        expect(expiryDays - donor.transportDays).toBeGreaterThanOrEqual(
+          input.minimumShelfLifeDaysOnArrival,
+        );
+      }
+      for (const allocation of plan.batchAllocations) {
+        expect(allocation.units).toBeGreaterThan(0);
+      }
+    }
+  });
+
   it("splits demand across reachable donors while preserving each donor buffer", () => {
     const input = makeInput([
       makeDonor("facility-b", {
