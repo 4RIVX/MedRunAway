@@ -260,7 +260,10 @@ function renderProposal(result: ProposalResponse): void {
   const caveats = document.createElement("ul");
   for (const caveat of result.explanation.caveats)
     caveats.append(createListItem(caveat));
-  explanationSource.textContent = `Explanation source: ${result.source} (deterministic template)`;
+  explanationSource.textContent =
+    result.source === "gemini"
+      ? "Explanation source: Gemini (schema checked; computed facts only)."
+      : "Explanation source: deterministic template.";
   explanationContent.replaceChildren(why, action, caveats);
 }
 

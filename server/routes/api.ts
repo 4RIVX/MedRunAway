@@ -19,7 +19,7 @@ export function createApiRouter(): Router {
     const proposal = buildDashboard().proposal;
     response.json(proposal ? [proposal] : []);
   });
-  router.post("/proposals", (request, response) => {
+  router.post("/proposals", async (request, response) => {
     response.setHeader("Cache-Control", "no-store");
     const parsedRequest = proposalRequestSchema.safeParse(request.body);
     if (!parsedRequest.success) {
@@ -29,14 +29,14 @@ export function createApiRouter(): Router {
       });
       return;
     }
-    const result = buildProposalResponse();
+    const result = await buildProposalResponse();
     if (!result) {
       response.status(409).json({
         error: "No feasible transfer proposal is available for this scenario.",
       });
       return;
     }
-    response.status(201).json({ ...result, source: "template" });
+    response.status(201).json(result);
   });
 
   return router;

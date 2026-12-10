@@ -2,7 +2,7 @@
 
 ## Deterministic calculations before generated explanations
 
-Forecast and transfer arithmetic is application-owned and schema-checked. Explanations are generated from those computed facts by a deterministic template, so the demo remains useful without a key and narrative text cannot change quantities.
+Forecast and transfer arithmetic is application-owned and schema-checked. When enabled with a server-side key, Gemini receives only allow-listed computed facts; its response is schema-validated and every numeric claim is checked against those facts. The model list is checked for the configured generation capability, calls are time-bounded with one retry and a per-process daily cap, and all failures use the deterministic template. Narrative text cannot change quantities.
 
 ## Synthetic-only first slice
 

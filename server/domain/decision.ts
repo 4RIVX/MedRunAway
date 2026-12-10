@@ -1,13 +1,18 @@
-import { dashboardSchema } from "../../shared/schemas.js";
+import {
+  aiExplanationFactsSchema,
+  dashboardSchema,
+  proposalResponseSchema,
+} from "../../shared/schemas.js";
 import type {
   Dashboard,
   Facility,
   InventoryPosition,
   RedistributionDonor,
   RedistributionPlan,
+  ProposalResponse,
   TransferProposal,
 } from "../../shared/types.js";
-import { explainProposal } from "../ai/explainer.js";
+import { explainProposal, explainProposalWithSource } from "../ai/explainer.js";
 import { forecastStockout } from "./forecast.js";
 import { proposeTransfer } from "./redistribution.js";
 import { getDemoScenario } from "../repositories/demoScenario.js";
@@ -16,6 +21,7 @@ const RECIPIENT_TARGET_COVER_DAYS = 14;
 const DONOR_SAFETY_STOCK_DAYS = 7;
 const DONOR_POST_TRANSFER_BUFFER_DAYS = 30;
 const MINIMUM_ARRIVAL_SHELF_LIFE_DAYS = 2;
+type ProposalResponseResult = Promise<ProposalResponse | null>;
 
 /** Calculate the complete, deterministic synthetic dashboard model. */
 export function buildDashboard(): Dashboard {
@@ -46,12 +52,8 @@ export function buildDashboard(): Dashboard {
   });
 }
 
-/** Recalculate the fixed demo proposal and its template explanation. */
-export function buildProposalResponse(): {
-  proposal: TransferProposal;
-  redistributionPlan: RedistributionPlan;
-  explanation: ReturnType<typeof explainProposal>;
-} | null {
+/** Recalculate the demo proposal and explain it with Gemini or a template. */
+export async function buildProposalResponse(): ProposalResponseResult {
   const dashboard = buildDashboard();
   const proposal = dashboard.proposal;
   const redistributionPlan = dashboard.redistributionPlan;
@@ -61,16 +63,44 @@ export function buildProposalResponse(): {
       entry.facilityId === proposal.recipientFacilityId &&
       entry.medicineId === proposal.medicineId,
   );
-  if (!forecast) return null;
-  return {
+  if (!forecast || forecast.stockoutDays === null) return null;
+  const donorForecast = dashboard.forecasts.find(
+    (entry) =>
+      entry.facilityId === proposal.donorFacilityId &&
+      entry.medicineId === proposal.medicineId,
+  );
+  const medicine = dashboard.medicines.find(
+    (entry) => entry.id === proposal.medicineId,
+  );
+  if (!donorForecast || !medicine) return null;
+  const recipient = getFacility(
+    dashboard.facilities,
+    proposal.recipientFacilityId,
+  );
+  const donor = getFacility(dashboard.facilities, proposal.donorFacilityId);
+  const fallback = explainProposal(proposal, forecast, recipient);
+  const donorReserveUnits =
+    Math.ceil(donorForecast.dailyDemand * DONOR_SAFETY_STOCK_DAYS) +
+    Math.ceil(donorForecast.dailyDemand * DONOR_POST_TRANSFER_BUFFER_DAYS);
+  const facts = aiExplanationFactsSchema.parse({
+    medicineName: medicine.name,
+    recipientFacilityName: recipient.name,
+    donorFacilityName: donor.name,
+    daysOfCover: forecast.stockoutDays,
+    dailyDemand: forecast.dailyDemand,
+    leadTimeDays: forecast.leadTimeDays,
+    transferUnits: proposal.units,
+    donorReserveUnits,
+    confidence: forecast.confidence,
+  });
+  const result = await explainProposalWithSource(facts, fallback);
+
+  return proposalResponseSchema.parse({
     proposal,
     redistributionPlan,
-    explanation: explainProposal(
-      proposal,
-      forecast,
-      getFacility(dashboard.facilities, proposal.recipientFacilityId),
-    ),
-  };
+    explanation: result.explanation,
+    source: result.source,
+  });
 }
 
 function buildMedicineXProposal(

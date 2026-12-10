@@ -8,7 +8,7 @@ Browser (src/) -> same-origin Express API (server/routes/) -> pure domain calcul
                                   -> validated synthetic repository (server/repositories/)
 ```
 
-The client parses API responses with shared Zod schemas and builds DOM nodes with `textContent`. The server validates request data, computes forecasts and transfer quantities deterministically, and returns a template explanation. The model layer is not connected yet; no external model can affect numbers or operational actions.
+The client parses API responses with shared Zod schemas and builds DOM nodes with `textContent`. The server validates request data and computes forecasts and transfer quantities deterministically. If a server-side Gemini key is configured and `DEMO_MODE=false`, the AI adapter verifies that the configured model supports content generation, sends only allow-listed computed facts, bounds the request, validates structured output and numeric claims, and falls back to a deterministic template on any failure. The model never changes calculations or triggers operational actions.
 
 Render runs `npm ci && npm run build`, then `npm start`; `/api/health` is the health check. `render.yaml` pins the service to `main` and the free plan. Free instances can spin down while idle, so the first request can be delayed.
 

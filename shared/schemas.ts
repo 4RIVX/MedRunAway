@@ -279,6 +279,42 @@ export const explanationSchema = z.strictObject({
   caveats: z.array(z.string().trim().min(1).max(200)).max(10),
 });
 
+/** Fixed, computed facts permitted in an explanation request to Gemini. */
+export const aiExplanationFactsSchema = z.strictObject({
+  medicineName: z.enum([
+    "Medicine X",
+    "Medicine Y",
+    "Medicine Z",
+    "Medicine A",
+    "Medicine B",
+    "Medicine C",
+    "Medicine D",
+    "Medicine E",
+    "Medicine F",
+    "Medicine G",
+    "Medicine H",
+    "Medicine I",
+  ]),
+  recipientFacilityName: z.enum([
+    "Facility A",
+    "Facility B",
+    "Facility C",
+    "Facility D",
+  ]),
+  donorFacilityName: z.enum([
+    "Facility A",
+    "Facility B",
+    "Facility C",
+    "Facility D",
+  ]),
+  daysOfCover: z.number().min(0).max(365),
+  dailyDemand: z.number().min(0).max(100_000),
+  leadTimeDays: z.number().int().min(0).max(365),
+  transferUnits: z.number().int().positive().max(10_000_000),
+  donorReserveUnits: z.number().int().min(0).max(10_000_000),
+  confidence: z.enum(["low", "medium", "high"]),
+});
+
 /** Complete synthetic dashboard payload rendered by the client. */
 export const dashboardSchema = z.strictObject({
   generatedAt: z.iso.datetime(),
@@ -297,5 +333,5 @@ export const proposalResponseSchema = z.strictObject({
   proposal: transferProposalSchema,
   redistributionPlan: redistributionPlanSchema,
   explanation: explanationSchema,
-  source: z.literal("template"),
+  source: z.enum(["gemini", "template"]),
 });

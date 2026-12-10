@@ -13,3 +13,7 @@ services:
         value: production
       - key: DEMO_MODE
         value: "true"
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash
+      - key: AI_DAILY_CALL_LIMIT
+        value: "30"

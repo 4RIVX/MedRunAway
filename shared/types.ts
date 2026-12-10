@@ -2,6 +2,7 @@ import type { z } from "zod";
 import type {
   auditEntrySchema,
   acceptedTransferSchema,
+  aiExplanationFactsSchema,
   batchSchema,
   batchTransferAllocationSchema,
   consumptionRecordSchema,
@@ -33,6 +34,7 @@ import type {
 } from "./schemas.js";
 
 export type AuditEntry = z.infer<typeof auditEntrySchema>;
+export type AIExplanationFacts = z.infer<typeof aiExplanationFactsSchema>;
 export type AcceptedTransfer = z.infer<typeof acceptedTransferSchema>;
 export type Batch = z.infer<typeof batchSchema>;
 export type BatchTransferAllocation = z.infer<

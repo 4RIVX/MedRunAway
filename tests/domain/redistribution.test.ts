@@ -31,12 +31,14 @@ describe("Medicine X redistribution", () => {
     ).toBe(4);
   });
 
-  it("is deterministic for identical input and reports a template explanation", () => {
+  it("is deterministic and uses the template when Gemini is unavailable", async () => {
     const first = buildDashboard().proposal;
     const second = buildDashboard().proposal;
 
     expect(first).toEqual(second);
-    expect(buildProposalResponse()?.explanation.why).toContain("4.0 days");
+    const response = await buildProposalResponse();
+    expect(response?.explanation.why).toContain("4.0 days");
+    expect(response?.source).toBe("template");
   });
 
   it("returns the constrained plan and short-dated donor batches in the dashboard", () => {
