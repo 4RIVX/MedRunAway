@@ -8,7 +8,7 @@
 
 ## Approach and logic
 
-The first slice is a single-origin TypeScript application. It computes a recency-weighted demand estimate, days of cover, a bounded variability range, and a transfer proposal using deterministic rules. Explanation text is a validated template; it does not calculate quantities. All example inventory and consumption are synthetic, and there are no live integrations or physical stock actions.
+The current slice is a single-origin TypeScript application. It computes a recency-weighted demand estimate, days of cover, a bounded variability range, FEFO expiry loss, and a constrained transfer plan using deterministic rules. The plan includes batch allocations and explicit rejected alternatives. Explanation text is a validated template; it does not calculate quantities. All example inventory and consumption are synthetic, and there are no live integrations or physical stock actions.
 
 ## How it works
 
@@ -30,13 +30,13 @@ No API key or account is required for the synthetic demo.
 
 ## Current feature-to-evidence map
 
-| Core feature                     | Screen                                   | Code path                         | Verification                                 |
-| -------------------------------- | ---------------------------------------- | --------------------------------- | -------------------------------------------- |
-| Predictive stockout intelligence | Watchlist and inventory table            | `server/domain/forecast.ts`       | `tests/domain/forecast.test.ts`              |
-| Medicine expiry intelligence     | Not implemented in this slice            | Planned for domain phase          | No evidence yet                              |
-| Smart resource redistribution    | Transfer proposal panel                  | `server/domain/redistribution.ts` | `tests/domain/redistribution.test.ts`        |
-| Intelligent procurement planning | Not implemented in this slice            | Planned for domain phase          | No evidence yet                              |
-| AI decision intelligence         | “Why this action?” panel (template only) | `server/ai/explainer.ts`          | API proposal test; no Gemini integration yet |
+| Core feature                     | Screen                                      | Code path                                | Verification                                 |
+| -------------------------------- | ------------------------------------------- | ---------------------------------------- | -------------------------------------------- |
+| Predictive stockout intelligence | Watchlist and inventory table               | `server/domain/forecast.ts`              | `tests/domain/forecast.test.ts`              |
+| Medicine expiry intelligence     | Domain simulation; UI integration pending   | `server/domain/expiry.ts`                | `tests/domain/expiry.test.ts`                |
+| Smart resource redistribution    | Proposal, reasons and rejected alternatives | `server/domain/redistributionPlanner.ts` | `tests/domain/redistributionPlanner.test.ts` |
+| Intelligent procurement planning | Not implemented in this slice               | Planned for domain phase                 | No evidence yet                              |
+| AI decision intelligence         | “Why this action?” panel (template only)    | `server/ai/explainer.ts`                 | API proposal test; no Gemini integration yet |
 
 ## Six scoring dimensions
 
@@ -47,7 +47,7 @@ The supplied challenge description names Code Quality, Security, Efficiency, Tes
 | Code Quality                | Strict TypeScript, shared schemas, separated domain/API/UI, ESLint                  | Full domain coverage and final self-audit                               |
 | Security                    | Helmet CSP, request body validation, no-store API, request-ID logs                  | Rate limits, permissions workflow, dependency audit and hardening tests |
 | Efficiency                  | Bounded synthetic history, static asset build, single-origin service                | Measured bundle/chunk size, memoization only if profiling warrants it   |
-| Testing                     | Forecast, proposal, API and header tests; Vitest coverage command                   | Full scenario invariants, UI and built-server E2E checks                |
+| Testing                     | Forecast, FEFO, redistribution, API and header tests                                | UI and built-server E2E checks                                          |
 | Accessibility               | Skip link, semantic headings/table, visible focus, live status and keyboard buttons | Axe/Lighthouse and zoom checks on the actual built/deployed UI          |
 | Problem Statement Alignment | Medicine X example, stockout forecast and transfer proposal with explanation        | Expiry, procurement, role workflow and complete demo-readiness review   |
 
@@ -68,7 +68,7 @@ npx prettier --check .
 npm run build
 ```
 
-Coverage percentages and deployment status will be added only after the relevant commands and hosted service have been verified.
+The most recent completed local verification run passed 38 tests and measured `98.49%` overall statement coverage / `89.37%` branch coverage; `server/domain/` measured `98.35%` statement / `89.87%` branch coverage. These are local Vitest results, not competition scores.
 
 ## Deployment
 

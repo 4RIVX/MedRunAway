@@ -111,9 +111,16 @@ function renderDashboard(dashboard: Dashboard): void {
   riskDetail.textContent = risk
     ? `${formatDays(risk.stockoutDays)} days of cover · ${formatUnits(risk.dailyDemand)} units/day`
     : "No usable demand history";
-  transferSummary.textContent = dashboard.proposal
-    ? `${String(dashboard.proposal.units)} units · B → A`
-    : "No feasible move";
+  const transfers = dashboard.redistributionPlan?.transfers ?? [];
+  transferSummary.textContent =
+    transfers.length > 0
+      ? transfers
+          .map(
+            (transfer) =>
+              `${String(transfer.units)} units · ${humanizeIdentifier(transfer.donorFacilityId)} → ${humanizeIdentifier(transfer.recipientFacilityId)}`,
+          )
+          .join("; ")
+      : "No feasible move";
 }
 
 function createInventoryRow(
@@ -190,11 +197,42 @@ function createForecastItem(
 
 function renderProposal(result: ProposalResponse): void {
   const proposal = result.proposal;
+  const plan = result.redistributionPlan;
   const proposalText = document.createElement("p");
-  proposalText.textContent = `${String(proposal.units)} units of ${proposal.medicineId.replace("medicine-", "Medicine ")} from Facility B to Facility A · Pending simulated approval`;
+  const transferDescription = plan.transfers
+    .map(
+      (transfer) =>
+        `${String(transfer.units)} units of ${humanizeIdentifier(transfer.medicineId)} from ${humanizeIdentifier(transfer.donorFacilityId)} to ${humanizeIdentifier(transfer.recipientFacilityId)}`,
+    )
+    .join("; ");
+  const transferNoun = plan.transfers.length === 1 ? "transfer" : "transfers";
+  proposalText.textContent = `Proposed ${transferNoun}: ${transferDescription} · Pending simulated approval`;
   const proposalReason = document.createElement("p");
   proposalReason.textContent = proposal.reason;
-  proposalContent.replaceChildren(proposalText, proposalReason);
+  const planSummary = document.createElement("p");
+  planSummary.textContent = `Plan allocated ${String(plan.allocatedUnits)} of ${String(plan.requestedUnits)} requested units; ${String(plan.unallocatedUnits)} remain unallocated.`;
+  const reasons = document.createElement("ul");
+  reasons.setAttribute("aria-label", "Redistribution plan reasons");
+  for (const reason of plan.reasons) reasons.append(createListItem(reason));
+  const alternatives = document.createElement("ul");
+  alternatives.setAttribute("aria-label", "Rejected donor alternatives");
+  if (plan.rejectedAlternatives.length === 0) {
+    alternatives.append(createListItem("No donor alternatives were rejected."));
+  }
+  for (const alternative of plan.rejectedAlternatives) {
+    alternatives.append(
+      createListItem(
+        `${humanizeIdentifier(alternative.donorFacilityId)}: ${alternative.failedConstraint.replaceAll("_", " ")} — ${alternative.reason}`,
+      ),
+    );
+  }
+  proposalContent.replaceChildren(
+    proposalText,
+    proposalReason,
+    planSummary,
+    reasons,
+    alternatives,
+  );
   const why = document.createElement("p");
   why.textContent = result.explanation.why;
   const action = document.createElement("p");
@@ -210,6 +248,13 @@ function createListItem(text: string): HTMLLIElement {
   const item = document.createElement("li");
   item.textContent = text;
   return item;
+}
+
+function humanizeIdentifier(value: string): string {
+  return value
+    .split("-")
+    .map((segment) => segment.charAt(0).toUpperCase() + segment.slice(1))
+    .join(" ");
 }
 
 function findPosition(

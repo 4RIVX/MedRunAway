@@ -7,8 +7,13 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["server/domain/**/*.ts", "server/ai/**/*.ts", "shared/**/*.ts"],
-      exclude: ["**/*.test.ts"],
+      exclude: ["**/*.test.ts", "shared/types.ts"],
       reporter: ["text", "html"],
+      thresholds: {
+        "server/domain/**/*.ts": {
+          statements: 95,
+        },
+      },
     },
   },
 });

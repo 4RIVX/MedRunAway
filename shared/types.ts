@@ -2,6 +2,7 @@ import type { z } from "zod";
 import type {
   auditEntrySchema,
   batchSchema,
+  batchTransferAllocationSchema,
   consumptionRecordSchema,
   dashboardSchema,
   explanationSchema,
@@ -17,6 +18,10 @@ import type {
   procurementRecommendationSchema,
   proposalRequestSchema,
   proposalResponseSchema,
+  redistributionDonorSchema,
+  redistributionInputSchema,
+  redistributionPlanSchema,
+  rejectedAlternativeSchema,
   roleSchema,
   supplierLeadTimeSchema,
   transferProposalSchema,
@@ -24,6 +29,9 @@ import type {
 
 export type AuditEntry = z.infer<typeof auditEntrySchema>;
 export type Batch = z.infer<typeof batchSchema>;
+export type BatchTransferAllocation = z.infer<
+  typeof batchTransferAllocationSchema
+>;
 export type ConsumptionRecord = z.infer<typeof consumptionRecordSchema>;
 export type Dashboard = z.infer<typeof dashboardSchema>;
 export type DecisionExplanation = z.infer<typeof explanationSchema>;
@@ -43,6 +51,10 @@ export type ProcurementRecommendation = z.infer<
 >;
 export type ProposalRequest = z.infer<typeof proposalRequestSchema>;
 export type ProposalResponse = z.infer<typeof proposalResponseSchema>;
+export type RedistributionDonor = z.infer<typeof redistributionDonorSchema>;
+export type RedistributionInput = z.infer<typeof redistributionInputSchema>;
+export type RedistributionPlan = z.infer<typeof redistributionPlanSchema>;
+export type RejectedAlternative = z.infer<typeof rejectedAlternativeSchema>;
 export type Role = z.infer<typeof roleSchema>;
 export type SupplierLeadTime = z.infer<typeof supplierLeadTimeSchema>;
 export type TransferProposal = z.infer<typeof transferProposalSchema>;

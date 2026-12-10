@@ -106,6 +106,69 @@ export const transferProposalSchema = z.strictObject({
   reason: z.string().trim().min(1).max(500),
 });
 
+/** Eligible donor inventory and its safety, buffer, route, and batch limits. */
+export const redistributionDonorSchema = z.strictObject({
+  donorFacilityId: identifier,
+  medicineId: identifier,
+  onHandUnits: z.number().int().min(0).max(10_000_000),
+  dailyDemand: z.number().min(0).max(100_000),
+  safetyStockUnits: z.number().int().min(0).max(10_000_000),
+  postTransferBufferDays: z.number().int().min(0).max(365),
+  distanceKm: z.number().min(0).max(100_000),
+  transportDays: z.number().int().min(0).max(365),
+  batches: z.array(batchSchema).max(500),
+});
+
+/** Request constraints for a deterministic, multi-donor transfer plan. */
+export const redistributionInputSchema = z.strictObject({
+  asOfDate: dateOnly,
+  medicineId: identifier,
+  recipientFacilityId: identifier,
+  recipientStockoutDays: z.number().min(0).max(365),
+  recipientDemandUnits: z.number().int().min(0).max(10_000_000),
+  recipientAvailableCapacityUnits: z.number().int().min(0).max(10_000_000),
+  minimumShelfLifeDaysOnArrival: z.number().int().min(1).max(365),
+  donors: z.array(redistributionDonorSchema).max(100),
+});
+
+/** Batch-level quantities allocated to one recipient. */
+export const batchTransferAllocationSchema = z.strictObject({
+  batchId: identifier,
+  donorFacilityId: identifier,
+  recipientFacilityId: identifier,
+  units: z.number().int().positive().max(10_000_000),
+});
+
+/** Constraint that excluded a donor candidate from a transfer plan. */
+export const rejectedAlternativeSchema = z.strictObject({
+  donorFacilityId: identifier,
+  failedConstraint: z.enum([
+    "medicine_mismatch",
+    "same_facility",
+    "donor_surplus",
+    "donor_buffer",
+    "transit_cutoff",
+    "batch_shelf_life",
+    "recipient_demand",
+    "recipient_storage_capacity",
+  ]),
+  availableUnits: z.number().int().min(0).max(10_000_000),
+  reason: z.string().trim().min(1).max(300),
+});
+
+/** Complete output from constrained redistribution planning. */
+export const redistributionPlanSchema = z.strictObject({
+  medicineId: identifier,
+  recipientFacilityId: identifier,
+  requestedUnits: z.number().int().min(0).max(10_000_000),
+  allocatedUnits: z.number().int().min(0).max(10_000_000),
+  unallocatedUnits: z.number().int().min(0).max(10_000_000),
+  transfers: z.array(transferProposalSchema).max(100),
+  batchAllocations: z.array(batchTransferAllocationSchema).max(500),
+  reasons: z.array(z.string().trim().min(1).max(300)).max(100),
+  rejectedAlternatives: z.array(rejectedAlternativeSchema).max(100),
+});
+
 /** A suggested purchase quantity with its deterministic rationale. */
 export const procurementRecommendationSchema = z.strictObject({
   id: identifier,
@@ -174,14 +237,17 @@ export const dashboardSchema = z.strictObject({
   source: z.literal("synthetic"),
   facilities: z.array(facilitySchema).max(20),
   medicines: z.array(medicineSchema).max(40),
+  batches: z.array(batchSchema).max(500),
   positions: z.array(inventoryPositionSchema).max(500),
   forecasts: z.array(forecastResultSchema).max(500),
   proposal: transferProposalSchema.nullable(),
+  redistributionPlan: redistributionPlanSchema.nullable(),
 });
 
 /** Proposal response and its deterministic explanation provenance. */
 export const proposalResponseSchema = z.strictObject({
   proposal: transferProposalSchema,
+  redistributionPlan: redistributionPlanSchema,
   explanation: explanationSchema,
   source: z.literal("template"),
 });
