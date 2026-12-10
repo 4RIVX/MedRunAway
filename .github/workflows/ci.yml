@@ -23,6 +23,9 @@ jobs:
   e2e:
     needs: verify
     runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.58.2-noble
+      options: --ipc=host
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -31,5 +34,4 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npx playwright install chromium
       - run: npm run test:e2e
