@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
 import { extname, resolve } from "node:path";
 import express, { type ErrorRequestHandler } from "express";
 import helmet from "helmet";
@@ -6,7 +7,13 @@ import { runtimeConfig } from "./config/runtime.js";
 import { createApiRouter } from "./routes/api.js";
 
 const BODY_LIMIT = "16kb";
-const STATIC_DIRECTORY = resolve(process.cwd(), "dist/public");
+const BUILD_STATIC_DIRECTORY = resolve(process.cwd(), "dist/public");
+const STATIC_DIRECTORY = existsSync(BUILD_STATIC_DIRECTORY)
+  ? BUILD_STATIC_DIRECTORY
+  : resolve(process.cwd(), "public");
+const SPA_INDEX_PATH = existsSync(resolve(BUILD_STATIC_DIRECTORY, "index.html"))
+  ? resolve(BUILD_STATIC_DIRECTORY, "index.html")
+  : resolve(process.cwd(), "index.html");
 const CSP_DIRECTIVES = {
   defaultSrc: ["'self'"],
   scriptSrc: ["'self'"],
@@ -65,13 +72,14 @@ export function createApp(): express.Express {
   app.use((request, response, next) => {
     if (
       request.method !== "GET" ||
+      request.path === "/api" ||
       request.path.startsWith("/api/") ||
       extname(request.path)
     ) {
       next();
       return;
     }
-    response.sendFile(resolve(STATIC_DIRECTORY, "index.html"), (error) => {
+    response.sendFile(SPA_INDEX_PATH, (error) => {
       if (error && !response.headersSent) next(error);
     });
   });

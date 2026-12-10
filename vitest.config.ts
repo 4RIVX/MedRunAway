@@ -7,17 +7,15 @@ export default defineConfig({
     setupFiles: ["./tests/setup.ts"],
     coverage: {
       provider: "v8",
-      include: [
-        "server/domain/**/*.ts",
-        "server/ai/**/*.ts",
-        "server/repositories/**/*.ts",
-        "shared/**/*.ts",
-      ],
-      exclude: ["**/*.test.ts", "shared/types.ts", "e2e/**"],
+      include: ["server/**/*.ts", "shared/**/*.ts", "src/**/*.ts"],
+      exclude: ["**/*.test.ts", "shared/types.ts", "server/index.ts", "e2e/**"],
       reporter: ["text", "html"],
       thresholds: {
+        statements: 92,
+        branches: 79,
         "server/domain/**/*.ts": {
           statements: 95,
+          branches: 87,
         },
       },
     },

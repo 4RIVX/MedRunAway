@@ -17,3 +17,7 @@ services:
         value: gemini-3.8-flash
       - key: AI_DAILY_CALL_LIMIT
         value: "30"
+      - key: API_RATE_LIMIT_PER_WINDOW
+        value: "120"
+      - key: AI_RATE_LIMIT_PER_WINDOW
+        value: "8"

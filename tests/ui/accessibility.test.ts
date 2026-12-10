@@ -101,8 +101,16 @@ it("keeps loading, empty, proposal, review, and error states accessible", async 
     }
     if (path === "/api/dashboard" && delayDashboard) {
       delayDashboard = false;
-      return new Promise<Response>((resolve) => {
+      return new Promise<Response>((resolve, reject) => {
+        const signal = init?.signal;
+        const onAbort = () => {
+          releaseDashboard = null;
+          reject(new DOMException("Request cancelled.", "AbortError"));
+        };
+        signal?.addEventListener("abort", onAbort, { once: true });
         releaseDashboard = () => {
+          signal?.removeEventListener("abort", onAbort);
+          releaseDashboard = null;
           resolve(jsonResponse(dashboard));
         };
       });
@@ -237,12 +245,40 @@ it("keeps loading, empty, proposal, review, and error states accessible", async 
   await waitForStatus("Proposal rejected.");
   await expectNoAccessibilityViolations();
 
+  for (let index = 0; index < 8; index += 1) {
+    auditSequence += 1;
+    auditEntries.unshift(
+      createAuditEntry(auditSequence, "data_changed", "medicine-x", "planner"),
+    );
+  }
+  document.getElementById("refresh-button")?.click();
+  await waitForStatus("Synthetic dashboard ready.");
+  const loadMore = document.getElementById("audit-more");
+  if (!(loadMore instanceof HTMLButtonElement))
+    throw new Error("Audit pagination button is missing.");
+  expect(loadMore.disabled).toBe(false);
+  loadMore.click();
+  await waitForStatus("Audit events loaded.");
+  expect(document.getElementById("audit-status")?.textContent).toContain("12");
+  await expectNoAccessibilityViolations();
+
+  delayDashboard = true;
+  document.getElementById("refresh-button")?.click();
+  await waitForStatus("Loading synthetic inventory");
+  document.getElementById("cancel-button")?.click();
+  await waitForStatus("Request cancelled.");
+  await waitForEnabledButton("refresh-button");
+  await expectNoAccessibilityViolations();
+
   failDashboard = true;
   document.getElementById("refresh-button")?.click();
   await waitForStatus("The request did not complete.");
   expect(document.getElementById("error-message")?.hidden).toBe(false);
   await expectNoAccessibilityViolations();
   failDashboard = false;
+  document.getElementById("refresh-button")?.click();
+  await waitForStatus("Synthetic dashboard ready.");
+  await expectNoAccessibilityViolations();
 }, 30_000);
 
 function createAuditEntry(

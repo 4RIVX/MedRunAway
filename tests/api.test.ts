@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   auditPageSchema,
   expiryReportsResponseSchema,
+  predictionsResponseSchema,
   procurementPlansResponseSchema,
   proposalResponseSchema,
   proposalsResponseSchema,
@@ -56,7 +57,42 @@ async function postJson(
   });
 }
 
+function fetchAuditPage(baseUrl: string, cursor?: string): Promise<Response> {
+  const url = new URL(`${baseUrl}/api/audit`);
+  url.searchParams.set("limit", "1");
+  if (cursor) url.searchParams.set("cursor", cursor);
+  return fetch(url, { headers: { "X-Demo-Role": "viewer" } });
+}
+
+function fetchProcurement(baseUrl: string, role?: Role): Promise<Response> {
+  const url = `${baseUrl}/api/procurement`;
+  if (!role) return fetch(url);
+  return fetch(url, { headers: { "X-Demo-Role": role } });
+}
+
 describe("API safety and demo workflow", () => {
+  it("serves static assets and predictions", async () => {
+    const baseUrl = await startTestServer();
+    const robots = await fetch(`${baseUrl}/robots.txt`);
+    const favicon = await fetch(`${baseUrl}/favicon.svg`);
+    const securityUrl = `${baseUrl}/.well-known/security.txt`;
+    const securityContact = await fetch(securityUrl);
+    const fallback = await fetch(`${baseUrl}/planner/stock`);
+    const unknownFile = await fetch(`${baseUrl}/missing-asset.svg`);
+    const predictions = await fetch(`${baseUrl}/api/predictions`);
+    const predictionData = predictionsResponseSchema.parse(
+      await predictions.json(),
+    );
+
+    expect(robots.status).toBe(200);
+    expect(favicon.headers.get("content-type")).toContain("image/svg+xml");
+    expect(securityContact.status).toBe(200);
+    expect(fallback.status).toBe(200);
+    expect(await fallback.text()).toContain('id="main-content"');
+    expect(unknownFile.status).toBe(404);
+    expect(predictionData.items).toHaveLength(48);
+  });
+
   it("returns an uncached health response with security headers", async () => {
     const baseUrl = await startTestServer();
     const response = await fetch(`${baseUrl}/api/health`);
@@ -154,12 +190,8 @@ describe("API safety and demo workflow", () => {
       {},
       "approver",
     );
-    const latestAudit = await fetch(`${baseUrl}/api/audit?limit=1`, {
-      headers: { "X-Demo-Role": "viewer" },
-    });
-    const olderAudit = await fetch(`${baseUrl}/api/audit?cursor=1&limit=1`, {
-      headers: { "X-Demo-Role": "viewer" },
-    });
+    const latestAudit = await fetchAuditPage(baseUrl);
+    const olderAudit = await fetchAuditPage(baseUrl, "1");
 
     expect(approvedResponse.status).toBe(200);
     const approved = transferProposalSchema.parse(
@@ -186,10 +218,8 @@ describe("API safety and demo workflow", () => {
     const expiry = expiryReportsResponseSchema.parse(
       await expiryResponse.json(),
     );
-    const unauthorizedProcurement = await fetch(`${baseUrl}/api/procurement`);
-    const procurementResponse = await fetch(`${baseUrl}/api/procurement`, {
-      headers: { "X-Demo-Role": "viewer" },
-    });
+    const unauthorizedProcurement = await fetchProcurement(baseUrl);
+    const procurementResponse = await fetchProcurement(baseUrl, "viewer");
     const procurement = procurementPlansResponseSchema.parse(
       await procurementResponse.json(),
     );
@@ -200,5 +230,52 @@ describe("API safety and demo workflow", () => {
     expect(expiry.items).toHaveLength(48);
     expect(unauthorizedProcurement.status).toBe(401);
     expect(procurement.items).toHaveLength(48);
+  });
+
+  it("rejects bad media types and oversized JSON", async () => {
+    const baseUrl = await startTestServer();
+    const unsupported = await fetch(`${baseUrl}/api/proposals`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "text/plain",
+        "X-Demo-Role": "planner",
+      },
+      body: "{}",
+    });
+    const oversized = await fetch(`${baseUrl}/api/proposals`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Demo-Role": "planner",
+      },
+      body: JSON.stringify({
+        scenarioId: "medicine-x-stockout",
+        padding: "x".repeat(20_000),
+      }),
+    });
+
+    expect(unsupported.status).toBe(415);
+    expect(oversized.status).toBe(413);
+    expect(await oversized.text()).toBe('{"error":"Request is too large."}');
+  });
+
+  it("returns 429 after the API request limit", async () => {
+    const log = vi.spyOn(console, "info");
+    log.mockImplementation(() => undefined);
+    const baseUrl = await startTestServer();
+    let status = 0;
+    let retryAfter: string | null = null;
+
+    for (let requestCount = 0; requestCount < 125; requestCount += 1) {
+      const response = await fetch(`${baseUrl}/api/health`);
+      status = response.status;
+      retryAfter = response.headers.get("retry-after");
+      await response.arrayBuffer();
+      if (status === 429) break;
+    }
+
+    expect(status).toBe(429);
+    expect(retryAfter).toBeTruthy();
+    log.mockRestore();
   });
 });

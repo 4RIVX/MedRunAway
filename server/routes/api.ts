@@ -1,4 +1,9 @@
-import { Router, type Request, type Response } from "express";
+import {
+  Router,
+  type Request,
+  type RequestHandler,
+  type Response,
+} from "express";
 import {
   acceptedTransferSchema,
   auditQuerySchema,
@@ -26,6 +31,8 @@ import {
   createInMemoryWorkflowRepository,
   type WorkflowRepository,
 } from "../repositories/workflowRepository.js";
+import { runtimeConfig } from "../config/runtime.js";
+import { createRateLimiter } from "../lib/rateLimiter.js";
 
 const READ_ROLES: readonly Role[] = ["viewer", "planner", "approver"];
 const PLANNER_ROLES: readonly Role[] = ["planner", "approver"];
@@ -37,10 +44,21 @@ export function createApiRouter(
   workflow: WorkflowRepository = createInMemoryWorkflowRepository(),
 ): Router {
   const router = Router();
+  const apiRateLimiter = createRateLimiter({
+    windowMs: runtimeConfig.RATE_LIMIT_WINDOW_MS,
+    maxRequests: runtimeConfig.API_RATE_LIMIT_PER_WINDOW,
+    maxTrackedClients: runtimeConfig.RATE_LIMIT_MAX_CLIENTS,
+  });
+  const aiRateLimiter = createRateLimiter({
+    windowMs: runtimeConfig.RATE_LIMIT_WINDOW_MS,
+    maxRequests: runtimeConfig.AI_RATE_LIMIT_PER_WINDOW,
+    maxTrackedClients: runtimeConfig.RATE_LIMIT_MAX_CLIENTS,
+  });
   router.use((_request, response, next) => {
     response.setHeader("Cache-Control", "no-store");
     next();
   });
+  router.use(apiRateLimiter);
 
   router.get("/health", (_request, response) => {
     response.json({ status: "ok" });
@@ -92,43 +110,51 @@ export function createApiRouter(
       proposalsResponseSchema.parse({ items: workflow.listProposals() }),
     );
   });
-  router.post("/proposals", async (request, response) => {
-    const actorRole = requireRole(request, response, PLANNER_ROLES);
-    if (!actorRole) return;
-    const parsedRequest = proposalRequestSchema.safeParse(request.body);
-    if (!parsedRequest.success) {
-      response.status(400).json({
-        error: "Invalid demo scenario request.",
-        fields: parsedRequest.error.issues.map((issue) => issue.path.join(".")),
-      });
-      return;
-    }
-    const result = await buildProposalResponse();
-    if (!result) {
-      response.status(409).json({
-        error: "No feasible transfer proposal is available for this scenario.",
-      });
-      return;
-    }
-    const proposal = workflow.createProposal(
-      result.proposal,
-      actorRole,
-      new Date().toISOString(),
-    );
-    const redistributionPlan = {
-      ...result.redistributionPlan,
-      transfers: result.redistributionPlan.transfers.map((transfer) =>
-        transfer.id === result.proposal.id ? proposal : transfer,
-      ),
-    };
-    response.status(201).json(
-      proposalResponseSchema.parse({
-        ...result,
-        proposal,
-        redistributionPlan,
-      }),
-    );
-  });
+  router.post(
+    "/proposals",
+    requireJsonContentType,
+    aiRateLimiter,
+    async (request, response) => {
+      const actorRole = requireRole(request, response, PLANNER_ROLES);
+      if (!actorRole) return;
+      const parsedRequest = proposalRequestSchema.safeParse(request.body);
+      if (!parsedRequest.success) {
+        response.status(400).json({
+          error: "Invalid demo scenario request.",
+          fields: parsedRequest.error.issues.map((issue) =>
+            issue.path.join("."),
+          ),
+        });
+        return;
+      }
+      const result = await buildProposalResponse();
+      if (!result) {
+        response.status(409).json({
+          error:
+            "No feasible transfer proposal is available for this scenario.",
+        });
+        return;
+      }
+      const proposal = workflow.createProposal(
+        result.proposal,
+        actorRole,
+        new Date().toISOString(),
+      );
+      const redistributionPlan = {
+        ...result.redistributionPlan,
+        transfers: result.redistributionPlan.transfers.map((transfer) =>
+          transfer.id === result.proposal.id ? proposal : transfer,
+        ),
+      };
+      response.status(201).json(
+        proposalResponseSchema.parse({
+          ...result,
+          proposal,
+          redistributionPlan,
+        }),
+      );
+    },
+  );
   registerReviewEndpoint(router, workflow, "approve", "approve");
   registerReviewEndpoint(router, workflow, "reject", "reject");
   router.get("/audit", (request, response) => {
@@ -144,24 +170,28 @@ export function createApiRouter(
     const cursor = query.data.cursor ? Number(query.data.cursor) : 0;
     response.json(workflow.listAuditPage(cursor, query.data.limit));
   });
-  router.post("/audit/data-change", (request, response) => {
-    const actorRole = requireRole(request, response, PLANNER_ROLES);
-    if (!actorRole) return;
-    const body = dataChangeRequestSchema.safeParse(request.body);
-    if (!body.success) {
-      response.status(400).json({
-        error: "Invalid data-change audit request.",
-        fields: body.error.issues.map((issue) => issue.path.join(".")),
-      });
-      return;
-    }
-    workflow.recordDataChange(
-      body.data.entityId,
-      actorRole,
-      new Date().toISOString(),
-    );
-    response.status(201).json(workflow.listAuditPage(0, 1));
-  });
+  router.post(
+    "/audit/data-change",
+    requireJsonContentType,
+    (request, response) => {
+      const actorRole = requireRole(request, response, PLANNER_ROLES);
+      if (!actorRole) return;
+      const body = dataChangeRequestSchema.safeParse(request.body);
+      if (!body.success) {
+        response.status(400).json({
+          error: "Invalid data-change audit request.",
+          fields: body.error.issues.map((issue) => issue.path.join(".")),
+        });
+        return;
+      }
+      workflow.recordDataChange(
+        body.data.entityId,
+        actorRole,
+        new Date().toISOString(),
+      );
+      response.status(201).json(workflow.listAuditPage(0, 1));
+    },
+  );
 
   return router;
 }
@@ -172,30 +202,42 @@ function registerReviewEndpoint(
   action: "approve" | "reject",
   decision: WorkflowDecision,
 ): void {
-  router.post(`/proposals/:proposalId/${action}`, (request, response) => {
-    const actorRole = requireRole(request, response, APPROVER_ROLES);
-    if (!actorRole) return;
-    const body = emptyRequestSchema.safeParse(request.body ?? {});
-    if (!body.success) {
-      response.status(400).json({
-        error: "Review request body must be empty.",
-      });
-      return;
-    }
-    const parsedId = proposalIdSchema.safeParse(request.params.proposalId);
-    if (!parsedId.success) {
-      response.status(400).json({ error: "Invalid proposal identifier." });
-      return;
-    }
-    const proposal = workflow.reviewProposal(
-      parsedId.data,
-      actorRole,
-      decision,
-      new Date().toISOString(),
-    );
-    response.json(transferProposalSchema.parse(proposal));
-  });
+  router.post(
+    `/proposals/:proposalId/${action}`,
+    requireJsonContentType,
+    (request, response) => {
+      const actorRole = requireRole(request, response, APPROVER_ROLES);
+      if (!actorRole) return;
+      const body = emptyRequestSchema.safeParse(request.body ?? {});
+      if (!body.success) {
+        response.status(400).json({
+          error: "Review request body must be empty.",
+        });
+        return;
+      }
+      const parsedId = proposalIdSchema.safeParse(request.params.proposalId);
+      if (!parsedId.success) {
+        response.status(400).json({ error: "Invalid proposal identifier." });
+        return;
+      }
+      const proposal = workflow.reviewProposal(
+        parsedId.data,
+        actorRole,
+        decision,
+        new Date().toISOString(),
+      );
+      response.json(transferProposalSchema.parse(proposal));
+    },
+  );
 }
+
+const requireJsonContentType: RequestHandler = (request, response, next) => {
+  if (!request.is(["application/json", "application/*+json"])) {
+    response.status(415).json({ error: "Content-Type must be JSON." });
+    return;
+  }
+  next();
+};
 
 function requireRole(
   request: Request,

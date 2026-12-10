@@ -16,6 +16,30 @@ const runtimeEnvironmentSchema = z.strictObject({
     .default("true")
     .transform((value) => value === "true"),
   AI_DAILY_CALL_LIMIT: z.coerce.number().int().min(1).max(1_000).default(30),
+  RATE_LIMIT_WINDOW_MS: z.coerce
+    .number()
+    .int()
+    .min(1_000)
+    .max(3_600_000)
+    .default(60_000),
+  API_RATE_LIMIT_PER_WINDOW: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(10_000)
+    .default(120),
+  AI_RATE_LIMIT_PER_WINDOW: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(1_000)
+    .default(8),
+  RATE_LIMIT_MAX_CLIENTS: z.coerce
+    .number()
+    .int()
+    .min(10)
+    .max(100_000)
+    .default(10_000),
 });
 
 /** Validated runtime settings shared by the API and Render start command. */
@@ -26,4 +50,8 @@ export const runtimeConfig = runtimeEnvironmentSchema.parse({
   GEMINI_MODEL: process.env.GEMINI_MODEL,
   DEMO_MODE: process.env.DEMO_MODE,
   AI_DAILY_CALL_LIMIT: process.env.AI_DAILY_CALL_LIMIT,
+  RATE_LIMIT_WINDOW_MS: process.env.RATE_LIMIT_WINDOW_MS,
+  API_RATE_LIMIT_PER_WINDOW: process.env.API_RATE_LIMIT_PER_WINDOW,
+  AI_RATE_LIMIT_PER_WINDOW: process.env.AI_RATE_LIMIT_PER_WINDOW,
+  RATE_LIMIT_MAX_CLIENTS: process.env.RATE_LIMIT_MAX_CLIENTS,
 });

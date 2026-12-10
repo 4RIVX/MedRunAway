@@ -22,7 +22,15 @@ test("supports keyboard proposal review on the built server", async ({
   });
   page.on("pageerror", (error) => consoleErrors.push(error.message));
 
-  await page.goto("/");
+  for (const assetPath of [
+    "/robots.txt",
+    "/favicon.svg",
+    "/.well-known/security.txt",
+  ]) {
+    const asset = await page.request.get(assetPath);
+    expect(asset.status()).toBe(200);
+  }
+  await page.goto("/planner/overview");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(skipLink).toBeFocused();
