@@ -108,7 +108,8 @@ export function createApp(): express.Express {
   return app;
 }
 
-function createStaticCacheHeaders(
+/** Return deterministic cache headers for fingerprinted assets only. */
+export function createStaticCacheHeaders(
   staticDirectory: string,
 ): (response: express.Response, filePath: string) => void {
   return (response, filePath) => {

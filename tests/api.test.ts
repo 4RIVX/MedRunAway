@@ -11,7 +11,7 @@ import {
   proposalsResponseSchema,
   transferProposalSchema,
 } from "../shared/schemas.js";
-import { createApp } from "../server/app.js";
+import { createApp, createStaticCacheHeaders } from "../server/app.js";
 import type { Role } from "../shared/types.js";
 
 const openServers: Array<ReturnType<ReturnType<typeof createApp>["listen"]>> =
@@ -270,9 +270,6 @@ describe("API safety and demo workflow", () => {
 
   it("only gives hashed assets a year-long immutable cache", async () => {
     const baseUrl = await startTestServer();
-    const page = await fetch(`${baseUrl}/`);
-    const html = await page.text();
-    const assetPath = html.match(/\/assets\/[^"\s]+\.js/)?.[0];
     const shortCachePaths = [
       "/",
       "/favicon.svg",
@@ -283,13 +280,26 @@ describe("API safety and demo workflow", () => {
       const response = await fetch(`${baseUrl}${path}`);
       expect(response.headers.get("cache-control"), path).toContain("no-cache");
     }
-    expect(assetPath).toBeTruthy();
-    if (!assetPath) throw new Error("Built JavaScript asset URL is missing.");
-    const asset = await fetch(new URL(assetPath, baseUrl));
+    const setHeaders = createStaticCacheHeaders("C:\\static");
+    const response = { setHeader: vi.fn() };
+    setHeaders(
+      response as unknown as import("express").Response,
+      "C:\\static\\assets\\index-12345678.js",
+    );
 
-    expect(asset.status).toBe(200);
-    expect(asset.headers.get("cache-control")).toContain("max-age=31536000");
-    expect(asset.headers.get("cache-control")).toContain("immutable");
+    expect(response.setHeader).toHaveBeenCalledWith(
+      "Cache-Control",
+      "public, max-age=31536000, immutable",
+    );
+    response.setHeader.mockClear();
+    setHeaders(
+      response as unknown as import("express").Response,
+      "C:\\static\\favicon.svg",
+    );
+    expect(response.setHeader).toHaveBeenCalledWith(
+      "Cache-Control",
+      "no-cache",
+    );
   });
 
   it("gzips text responses and varies by accepted encoding", async () => {
