@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { request as httpRequest, type IncomingHttpHeaders } from "node:http";
+import { resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -280,11 +281,12 @@ describe("API safety and demo workflow", () => {
       const response = await fetch(`${baseUrl}${path}`);
       expect(response.headers.get("cache-control"), path).toContain("no-cache");
     }
-    const setHeaders = createStaticCacheHeaders("C:\\static");
+    const staticDirectory = resolve("test-static");
+    const setHeaders = createStaticCacheHeaders(staticDirectory);
     const response = { setHeader: vi.fn() };
     setHeaders(
       response as unknown as import("express").Response,
-      "C:\\static\\assets\\index-12345678.js",
+      resolve(staticDirectory, "assets", "index-12345678.js"),
     );
 
     expect(response.setHeader).toHaveBeenCalledWith(
@@ -294,7 +296,7 @@ describe("API safety and demo workflow", () => {
     response.setHeader.mockClear();
     setHeaders(
       response as unknown as import("express").Response,
-      "C:\\static\\favicon.svg",
+      resolve(staticDirectory, "favicon.svg"),
     );
     expect(response.setHeader).toHaveBeenCalledWith(
       "Cache-Control",
