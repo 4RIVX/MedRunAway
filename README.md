@@ -30,13 +30,13 @@ No API key or account is required for the synthetic demo.
 
 ## Current feature-to-evidence map
 
-| Core feature                     | Screen                                      | Code path                                | Verification                                 |
-| -------------------------------- | ------------------------------------------- | ---------------------------------------- | -------------------------------------------- |
-| Predictive stockout intelligence | Watchlist and inventory table               | `server/domain/forecast.ts`              | `tests/domain/forecast.test.ts`              |
-| Medicine expiry intelligence     | Domain simulation; UI integration pending   | `server/domain/expiry.ts`                | `tests/domain/expiry.test.ts`                |
-| Smart resource redistribution    | Proposal, reasons and rejected alternatives | `server/domain/redistributionPlanner.ts` | `tests/domain/redistributionPlanner.test.ts` |
-| Intelligent procurement planning | Not implemented in this slice               | Planned for domain phase                 | No evidence yet                              |
-| AI decision intelligence         | “Why this action?” panel (template only)    | `server/ai/explainer.ts`                 | API proposal test; no Gemini integration yet |
+| Core feature                     | Screen                                         | Code path                                | Verification                                 |
+| -------------------------------- | ---------------------------------------------- | ---------------------------------------- | -------------------------------------------- |
+| Predictive stockout intelligence | Watchlist and inventory table                  | `server/domain/forecast.ts`              | `tests/domain/forecast.test.ts`              |
+| Medicine expiry intelligence     | Domain simulation; UI integration pending      | `server/domain/expiry.ts`                | `tests/domain/expiry.test.ts`                |
+| Smart resource redistribution    | Proposal, reasons and rejected alternatives    | `server/domain/redistributionPlanner.ts` | `tests/domain/redistributionPlanner.test.ts` |
+| Intelligent procurement planning | Domain calculation; UI/API integration pending | `server/domain/procurement.ts`           | `tests/domain/procurement.test.ts`           |
+| AI decision intelligence         | “Why this action?” panel (template only)       | `server/ai/explainer.ts`                 | API proposal test; no Gemini integration yet |
 
 ## Six scoring dimensions
 
@@ -47,9 +47,9 @@ The supplied challenge description names Code Quality, Security, Efficiency, Tes
 | Code Quality                | Strict TypeScript, shared schemas, separated domain/API/UI, ESLint                  | Full domain coverage and final self-audit                               |
 | Security                    | Helmet CSP, request body validation, no-store API, request-ID logs                  | Rate limits, permissions workflow, dependency audit and hardening tests |
 | Efficiency                  | Bounded synthetic history, static asset build, single-origin service                | Measured bundle/chunk size, memoization only if profiling warrants it   |
-| Testing                     | Forecast, FEFO, redistribution, API and header tests                                | UI and built-server E2E checks                                          |
+| Testing                     | 45 tests; `98.69%` statement / `89.88%` branch coverage                             | UI and built-server E2E checks                                          |
 | Accessibility               | Skip link, semantic headings/table, visible focus, live status and keyboard buttons | Axe/Lighthouse and zoom checks on the actual built/deployed UI          |
-| Problem Statement Alignment | Medicine X example, stockout forecast and transfer proposal with explanation        | Expiry, procurement, role workflow and complete demo-readiness review   |
+| Problem Statement Alignment | Medicine X example, stockout, FEFO and redistribution; procurement domain plan      | Procurement UI, role workflow and complete demo-readiness review        |
 
 ## Assumptions and limits
 
@@ -68,7 +68,7 @@ npx prettier --check .
 npm run build
 ```
 
-The most recent completed local verification run passed 38 tests and measured `98.49%` overall statement coverage / `89.37%` branch coverage; `server/domain/` measured `98.35%` statement / `89.87%` branch coverage. These are local Vitest results, not competition scores.
+The most recent completed local verification run passed 45 tests and measured `98.69%` overall statement coverage / `89.88%` branch coverage; `server/domain/` measured `98.57%` statement / `90.34%` branch coverage. The built JavaScript asset measured `96.86 kB` (`27.89 kB` gzip). These are local measurements, not competition scores.
 
 ## Deployment
 

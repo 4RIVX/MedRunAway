@@ -180,6 +180,45 @@ export const procurementRecommendationSchema = z.strictObject({
   reason: z.string().trim().min(1).max(500),
 });
 
+/** An approved transfer with an expected arrival date for procurement netting. */
+export const acceptedTransferSchema = z.strictObject({
+  id: identifier,
+  medicineId: identifier,
+  recipientFacilityId: identifier,
+  units: z.number().int().positive().max(10_000_000),
+  expectedOn: dateOnly,
+  status: z.literal("approved"),
+});
+
+/** Inputs for deterministic supplier-aware reorder planning. */
+export const procurementPlanningInputSchema = z.strictObject({
+  asOfDate: dateOnly,
+  facilityId: identifier,
+  medicineId: identifier,
+  currentStockUnits: z.number().int().min(0).max(10_000_000),
+  dailyDemand: z.number().min(0).max(9_000),
+  safetyStockDays: z.number().int().min(0).max(180),
+  planningHorizonDays: z.number().int().min(1).max(365),
+  supplier: supplierLeadTimeSchema,
+  incomingOrders: z.array(incomingOrderSchema).max(100),
+  acceptedTransfers: z.array(acceptedTransferSchema).max(100),
+});
+
+/** Auditable quantities behind a supplier reorder recommendation. */
+export const procurementPlanSchema = z.strictObject({
+  asOfDate: dateOnly,
+  facilityId: identifier,
+  medicineId: identifier,
+  planningHorizonDays: z.number().int().min(1).max(365),
+  leadTimeDemandUnits: z.number().int().min(0),
+  safetyStockUnits: z.number().int().min(0),
+  targetStockUnits: z.number().int().min(0),
+  incomingOrderUnits: z.number().int().min(0),
+  acceptedTransferUnits: z.number().int().min(0),
+  netAvailableUnits: z.number().int().min(0),
+  recommendation: procurementRecommendationSchema,
+});
+
 /** An append-only record of a simulated workflow event. */
 export const auditEntrySchema = z.strictObject({
   id: identifier,

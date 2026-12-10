@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import type {
   auditEntrySchema,
+  acceptedTransferSchema,
   batchSchema,
   batchTransferAllocationSchema,
   consumptionRecordSchema,
@@ -16,6 +17,8 @@ import type {
   inventoryPositionSchema,
   medicineSchema,
   procurementRecommendationSchema,
+  procurementPlanSchema,
+  procurementPlanningInputSchema,
   proposalRequestSchema,
   proposalResponseSchema,
   redistributionDonorSchema,
@@ -28,6 +31,7 @@ import type {
 } from "./schemas.js";
 
 export type AuditEntry = z.infer<typeof auditEntrySchema>;
+export type AcceptedTransfer = z.infer<typeof acceptedTransferSchema>;
 export type Batch = z.infer<typeof batchSchema>;
 export type BatchTransferAllocation = z.infer<
   typeof batchTransferAllocationSchema
@@ -48,6 +52,10 @@ export type InventoryPosition = z.infer<typeof inventoryPositionSchema>;
 export type Medicine = z.infer<typeof medicineSchema>;
 export type ProcurementRecommendation = z.infer<
   typeof procurementRecommendationSchema
+>;
+export type ProcurementPlan = z.infer<typeof procurementPlanSchema>;
+export type ProcurementPlanningInput = z.infer<
+  typeof procurementPlanningInputSchema
 >;
 export type ProposalRequest = z.infer<typeof proposalRequestSchema>;
 export type ProposalResponse = z.infer<typeof proposalResponseSchema>;
