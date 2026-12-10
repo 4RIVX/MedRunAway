@@ -1,0 +1,38 @@
+import type { z } from "zod";
+import type {
+  auditEntrySchema,
+  batchSchema,
+  consumptionRecordSchema,
+  dashboardSchema,
+  explanationSchema,
+  facilitySchema,
+  forecastResultSchema,
+  incomingOrderSchema,
+  inventoryPositionSchema,
+  medicineSchema,
+  procurementRecommendationSchema,
+  proposalRequestSchema,
+  proposalResponseSchema,
+  roleSchema,
+  supplierLeadTimeSchema,
+  transferProposalSchema,
+} from "./schemas.js";
+
+export type AuditEntry = z.infer<typeof auditEntrySchema>;
+export type Batch = z.infer<typeof batchSchema>;
+export type ConsumptionRecord = z.infer<typeof consumptionRecordSchema>;
+export type Dashboard = z.infer<typeof dashboardSchema>;
+export type DecisionExplanation = z.infer<typeof explanationSchema>;
+export type Facility = z.infer<typeof facilitySchema>;
+export type ForecastResult = z.infer<typeof forecastResultSchema>;
+export type IncomingOrder = z.infer<typeof incomingOrderSchema>;
+export type InventoryPosition = z.infer<typeof inventoryPositionSchema>;
+export type Medicine = z.infer<typeof medicineSchema>;
+export type ProcurementRecommendation = z.infer<
+  typeof procurementRecommendationSchema
+>;
+export type ProposalRequest = z.infer<typeof proposalRequestSchema>;
+export type ProposalResponse = z.infer<typeof proposalResponseSchema>;
+export type Role = z.infer<typeof roleSchema>;
+export type SupplierLeadTime = z.infer<typeof supplierLeadTimeSchema>;
+export type TransferProposal = z.infer<typeof transferProposalSchema>;

@@ -1,0 +1,12 @@
+.env
+.idea/
+node_modules/
+dist/
+dist-server/
+coverage/
+*.log
+hs_err_pid*
+.agentbridge/
+.refact/
+playwright-report/
+test-results/

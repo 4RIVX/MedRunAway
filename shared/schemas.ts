@@ -1,0 +1,151 @@
+import { z } from "zod";
+
+const identifier = z.string().trim().min(1).max(48);
+const shortLabel = z.string().trim().min(1).max(100);
+const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/** A facility's location, storage limit, and estimated transport context. */
+export const facilitySchema = z.strictObject({
+  id: identifier,
+  name: shortLabel,
+  distanceKm: z.number().min(0).max(100_000),
+  transportTimeDays: z.number().int().min(0).max(365),
+  storageCapacityUnits: z.number().int().positive().max(10_000_000),
+});
+
+/** A medicine and its normalized inventory unit. */
+export const medicineSchema = z.strictObject({
+  id: identifier,
+  name: shortLabel,
+  unit: z.string().trim().min(1).max(24),
+  unitValue: z.number().min(0).max(10_000_000),
+});
+
+/** A dated batch used by expiry-aware stock calculations. */
+export const batchSchema = z.strictObject({
+  id: identifier,
+  facilityId: identifier,
+  medicineId: identifier,
+  quantity: z.number().int().min(0).max(10_000_000),
+  expiresOn: dateOnly,
+});
+
+/** A daily facility consumption observation. */
+export const consumptionRecordSchema = z.strictObject({
+  facilityId: identifier,
+  medicineId: identifier,
+  date: dateOnly,
+  units: z.number().min(0).max(100_000),
+});
+
+/** Supplier replenishment timing and minimum order constraint. */
+export const supplierLeadTimeSchema = z.strictObject({
+  supplierId: identifier,
+  medicineId: identifier,
+  leadTimeDays: z.number().int().min(0).max(365),
+  minimumOrderQuantity: z.number().int().positive().max(10_000_000),
+});
+
+/** An expected order that has not yet been received. */
+export const incomingOrderSchema = z.strictObject({
+  id: identifier,
+  facilityId: identifier,
+  medicineId: identifier,
+  quantity: z.number().int().positive().max(10_000_000),
+  expectedOn: dateOnly,
+  status: z.enum(["planned", "confirmed", "received", "cancelled"]),
+});
+
+/** Authorized application roles; physical inventory actions are out of scope. */
+export const roleSchema = z.enum(["viewer", "planner", "approver"]);
+
+/** A recommend-only redistribution proposal. */
+export const transferProposalSchema = z.strictObject({
+  id: identifier,
+  medicineId: identifier,
+  donorFacilityId: identifier,
+  recipientFacilityId: identifier,
+  units: z.number().int().positive().max(10_000_000),
+  status: z.enum(["pending", "approved", "rejected"]),
+  reason: z.string().trim().min(1).max(500),
+});
+
+/** A suggested purchase quantity with its deterministic rationale. */
+export const procurementRecommendationSchema = z.strictObject({
+  id: identifier,
+  facilityId: identifier,
+  medicineId: identifier,
+  supplierId: identifier,
+  units: z.number().int().min(0).max(10_000_000),
+  reorderPoint: z.number().int().min(0).max(10_000_000),
+  reason: z.string().trim().min(1).max(500),
+});
+
+/** An append-only record of a simulated workflow event. */
+export const auditEntrySchema = z.strictObject({
+  id: identifier,
+  occurredAt: z.iso.datetime(),
+  actorRole: roleSchema,
+  action: z.enum([
+    "proposal_created",
+    "proposal_approved",
+    "proposal_rejected",
+    "data_changed",
+  ]),
+  entityId: identifier,
+  details: z.string().trim().min(1).max(500),
+});
+
+/** Current medicine quantity and up to 90 recent daily observations. */
+export const inventoryPositionSchema = z.strictObject({
+  facilityId: identifier,
+  medicineId: identifier,
+  units: z.number().int().min(0).max(10_000_000),
+  history: z.array(z.number().min(0).max(100_000)).max(90),
+});
+
+/** Request fields accepted by the safe, fixed demo workflow. */
+export const proposalRequestSchema = z.strictObject({
+  scenarioId: z.enum(["medicine-x-stockout"]),
+});
+
+/** Computed deterministic forecast output for one facility and medicine. */
+export const forecastResultSchema = z.strictObject({
+  facilityId: identifier,
+  medicineId: identifier,
+  dailyDemand: z.number().min(0),
+  lowerDailyDemand: z.number().min(0),
+  upperDailyDemand: z.number().min(0),
+  trendPerDay: z.number(),
+  stockoutDays: z.number().min(0).nullable(),
+  leadTimeDays: z.number().int().min(0),
+  stockoutBeforeLeadTime: z.boolean(),
+  confidence: z.enum(["low", "medium", "high"]),
+  lowConfidence: z.boolean(),
+});
+
+/** Schema-checked explanation content; it contains no generated calculations. */
+export const explanationSchema = z.strictObject({
+  why: z.string().trim().min(1).max(500),
+  affectedFacilities: z.array(shortLabel).max(10),
+  suggestedAction: z.string().trim().min(1).max(300),
+  caveats: z.array(z.string().trim().min(1).max(200)).max(10),
+});
+
+/** Complete synthetic dashboard payload rendered by the client. */
+export const dashboardSchema = z.strictObject({
+  generatedAt: z.iso.datetime(),
+  source: z.literal("synthetic"),
+  facilities: z.array(facilitySchema).max(20),
+  medicines: z.array(medicineSchema).max(40),
+  positions: z.array(inventoryPositionSchema).max(500),
+  forecasts: z.array(forecastResultSchema).max(500),
+  proposal: transferProposalSchema.nullable(),
+});
+
+/** Proposal response and its deterministic explanation provenance. */
+export const proposalResponseSchema = z.strictObject({
+  proposal: transferProposalSchema,
+  explanation: explanationSchema,
+  source: z.literal("template"),
+});

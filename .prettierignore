@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-server/
+coverage/
+.git/
+.idea/
+.agentbridge/
+.refact/
+playwright-report/
+test-results/

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Synthetic medicine supply planning for earlier stockout decisions."
+    />
+    <meta name="theme-color" content="#f6f7f3" />
+    <title>MedRunway | Medicine supply intelligence</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="MedRunway home"
+        >Med<span>Runway</span></a
+      >
+      <p class="data-label">
+        <span aria-hidden="true">●</span> Synthetic data · no live integrations
+      </p>
+    </header>
+    <main id="main-content" class="page-shell">
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">LAST-MILE HEALTHCARE · DECISION SUPPORT</p>
+        <h1 id="page-title">See the stockout before it happens.</h1>
+        <p class="intro-copy">
+          A transparent planning demo for forecasting, expiry awareness and
+          safer redistribution. Every number below comes from a labelled
+          synthetic scenario.
+        </p>
+        <div class="intro-actions">
+          <button
+            id="propose-button"
+            class="button button-primary"
+            type="button"
+          >
+            Try the Medicine X scenario
+          </button>
+          <button
+            id="refresh-button"
+            class="button button-secondary"
+            type="button"
+          >
+            Refresh dashboard
+          </button>
+          <button
+            id="cancel-button"
+            class="button button-quiet"
+            type="button"
+            disabled
+          >
+            Cancel request
+          </button>
+        </div>
+        <p
+          id="status-message"
+          class="status-message"
+          role="status"
+          aria-live="polite"
+        >
+          Loading synthetic inventory…
+        </p>
+        <p id="error-message" class="error-message" role="alert" hidden></p>
+      </section>
+
+      <section class="signal-grid" aria-label="Decision summary">
+        <article class="signal-card signal-risk">
+          <p class="signal-label">EARLIEST STOCKOUT</p>
+          <p id="earliest-risk" class="signal-value">—</p>
+          <p id="risk-detail" class="signal-detail">Waiting for forecast</p>
+        </article>
+        <article class="signal-card">
+          <p class="signal-label">PROPOSED MOVE</p>
+          <p id="transfer-summary" class="signal-value">—</p>
+          <p class="signal-detail">Recommend-only · approval required</p>
+        </article>
+        <article class="signal-card">
+          <p class="signal-label">DATA PROVENANCE</p>
+          <p class="signal-value signal-source">Synthetic</p>
+          <p class="signal-detail">90-day sample · no facility feed</p>
+        </article>
+      </section>
+
+      <section class="panel" aria-labelledby="inventory-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">REGIONAL SNAPSHOT</p>
+            <h2 id="inventory-heading">Medicine inventory by facility</h2>
+          </div>
+          <span class="tag">Demo scenario</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <caption>
+              Current synthetic on-hand units and estimated days of cover for
+              each medicine and facility.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Medicine</th>
+                <th scope="col">Facility A</th>
+                <th scope="col">Facility B</th>
+                <th scope="col">Facility C</th>
+                <th scope="col">Signal</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel forecast-panel" aria-labelledby="forecast-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">PREDICTIVE STOCKOUT INTELLIGENCE</p>
+            <h2 id="forecast-heading">Watchlist and forecast inputs</h2>
+          </div>
+          <span class="tag tag-muted">Deterministic estimate</span>
+        </div>
+        <ul id="forecast-list" class="forecast-list"></ul>
+        <p class="method-note">
+          Demand uses a recency-weighted 14-day window with a simple recent
+          trend. The range is an uncalibrated variability band, not a
+          statistical guarantee.
+        </p>
+      </section>
+
+      <section class="decision-grid">
+        <article
+          class="panel decision-panel"
+          aria-labelledby="proposal-heading"
+        >
+          <p class="eyebrow">SMART REDISTRIBUTION</p>
+          <h2 id="proposal-heading">Transfer proposal</h2>
+          <div id="proposal-content" class="proposal-content">
+            <p>Run the demo scenario to calculate a proposal.</p>
+          </div>
+        </article>
+        <article
+          class="panel decision-panel"
+          aria-labelledby="explanation-heading"
+        >
+          <p class="eyebrow">AI DECISION INTELLIGENCE</p>
+          <h2 id="explanation-heading" tabindex="-1">Why this action?</h2>
+          <p id="explanation-source" class="source-label">
+            Explanation source: deterministic template
+          </p>
+          <div
+            id="explanation-content"
+            class="explanation-content"
+            aria-live="polite"
+          >
+            <p>
+              Numbers are calculated by deterministic rules. Explanations never
+              create inventory quantities.
+            </p>
+          </div>
+        </article>
+      </section>
+      <footer class="page-footer">
+        <p>
+          Planning aid only. No clinical advice, live integrations, or physical
+          inventory action.
+        </p>
+        <a href="/.well-known/security.txt">Security contact</a>
+      </footer>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
