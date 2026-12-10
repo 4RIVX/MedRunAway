@@ -234,6 +234,15 @@ export const auditEntrySchema = z.strictObject({
   details: z.string().trim().min(1).max(500),
 });
 
+/** Approval decision allowed for a pending transfer proposal. */
+export const workflowDecisionSchema = z.enum(["approve", "reject"]);
+
+/** Append-only in-memory workflow state used by the simulated demo. */
+export const workflowStateSchema = z.strictObject({
+  proposals: z.array(transferProposalSchema).max(10_000),
+  auditEntries: z.array(auditEntrySchema).max(10_000),
+});
+
 /** Current medicine quantity and up to 90 recent daily observations. */
 export const inventoryPositionSchema = z.strictObject({
   facilityId: identifier,

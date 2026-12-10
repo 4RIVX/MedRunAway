@@ -46,8 +46,8 @@ The supplied challenge description names Code Quality, Security, Efficiency, Tes
 | --------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | Code Quality                | Strict TypeScript, shared schemas, separated layers, and lint                       | Final hardening and hostile-review audit                                |
 | Security                    | Helmet CSP, request body validation, no-store API, request-ID logs                  | Rate limits, permissions workflow, dependency audit and hardening tests |
-| Efficiency                  | `97.16 kB` JavaScript (`27.98 kB` gzip), `5.41 kB` CSS                              | Profiling and memoization only if measurements warrant it               |
-| Testing                     | 48 tests; `98.85%` statement / `89.44%` branch coverage                             | UI and built-server E2E checks                                          |
+| Efficiency                  | `97.25 kB` JavaScript (`28.02 kB` gzip), `5.41 kB` CSS                              | Profiling and memoization only if measurements warrant it               |
+| Testing                     | 55 tests; `98.37%` statement / `89.28%` branch coverage                             | UI and built-server E2E checks                                          |
 | Accessibility               | Skip link, semantic headings/table, visible focus, live status and keyboard buttons | Axe/Lighthouse and zoom checks on the actual built/deployed UI          |
 | Problem Statement Alignment | Medicine X forecast, FEFO, transfers and procurement model                          | Procurement UI, role workflow and complete demo-readiness review        |
 
@@ -68,7 +68,7 @@ npx prettier --check .
 npm run build
 ```
 
-The most recent completed local verification run passed 48 tests and measured `98.85%` overall statement coverage / `89.44%` branch coverage; `server/domain/` measured `98.57%` statement / `90.34%` branch coverage. The built JavaScript asset measured `97.16 kB` (`27.98 kB` gzip) and CSS `5.41 kB`. These are local measurements, not competition scores.
+The most recent completed local verification run passed 55 tests and measured `98.37%` overall statement coverage / `89.28%` branch coverage; `server/domain/` measured `98.01%` statement / `90.04%` branch coverage. The built JavaScript asset measured `97.25 kB` (`28.02 kB` gzip) and CSS `5.41 kB`. These are local measurements, not competition scores.
 
 ## Deployment
 

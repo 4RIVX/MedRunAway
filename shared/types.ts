@@ -28,6 +28,8 @@ import type {
   roleSchema,
   supplierLeadTimeSchema,
   transferProposalSchema,
+  workflowDecisionSchema,
+  workflowStateSchema,
 } from "./schemas.js";
 
 export type AuditEntry = z.infer<typeof auditEntrySchema>;
@@ -66,3 +68,5 @@ export type RejectedAlternative = z.infer<typeof rejectedAlternativeSchema>;
 export type Role = z.infer<typeof roleSchema>;
 export type SupplierLeadTime = z.infer<typeof supplierLeadTimeSchema>;
 export type TransferProposal = z.infer<typeof transferProposalSchema>;
+export type WorkflowDecision = z.infer<typeof workflowDecisionSchema>;
+export type WorkflowState = z.infer<typeof workflowStateSchema>;
