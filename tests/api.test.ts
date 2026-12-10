@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   auditPageSchema,
@@ -102,6 +103,16 @@ describe("API safety and demo workflow", () => {
     expect(response.headers.get("content-security-policy")).toContain(
       "default-src 'self'",
     );
+    const policy = response.headers.get("content-security-policy") ?? "";
+    expect(policy).toContain("script-src 'self'");
+    expect(policy).toContain("style-src 'self'");
+    expect(policy).toContain("img-src 'self' data: blob:");
+    expect(policy).toContain("connect-src 'self'");
+    expect(policy).toContain("font-src 'self'");
+    expect(policy).toContain("frame-ancestors 'none'");
+    expect(policy).toContain("object-src 'none'");
+    expect(policy).toContain("base-uri 'self'");
+    expect(policy).toContain("form-action 'self'");
     expect(response.headers.get("x-frame-options")).toBe("DENY");
     expect(response.headers.get("permissions-policy")).toContain("camera=()");
     expect(response.headers.get("x-request-id")).toBeTruthy();
@@ -142,8 +153,73 @@ describe("API safety and demo workflow", () => {
       },
       "planner",
     );
+    await fetch(`${baseUrl}/api/proposals/sensitive-path-marker/approve`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Demo-Role": "viewer",
+      },
+      body: "{}",
+    });
 
     expect(JSON.stringify(log.mock.calls)).not.toContain("do-not-log-this");
+    expect(JSON.stringify(log.mock.calls)).not.toContain(
+      "sensitive-path-marker",
+    );
+  });
+
+  it("rejects unrecognized fields across API inputs", async () => {
+    const baseUrl = await startTestServer();
+    const unknownDashboardQuery = await fetch(
+      `${baseUrl}/api/dashboard?unexpected=marker`,
+    );
+    const unknownAuditQuery = await fetch(
+      `${baseUrl}/api/audit?limit=1&unexpected=marker`,
+      { headers: { "X-Demo-Role": "viewer" } },
+    );
+    const unknownRole = await fetch(`${baseUrl}/api/proposals`, {
+      headers: { "X-Demo-Role": "administrator" },
+    });
+    const invalidProposalId = await fetch(
+      `${baseUrl}/api/proposals/invalid%20id/approve`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Demo-Role": "approver",
+        },
+        body: "{}",
+      },
+    );
+    const unknownBodyField = await postJson(
+      baseUrl,
+      "/api/audit/data-change",
+      { entityId: "medicine-x", privateNote: "not-accepted" },
+      "planner",
+    );
+
+    expect(unknownDashboardQuery.status).toBe(400);
+    expect(unknownAuditQuery.status).toBe(400);
+    expect(unknownRole.status).toBe(401);
+    expect(invalidProposalId.status).toBe(400);
+    expect(unknownBodyField.status).toBe(400);
+  });
+
+  it("documents the security policy and private reporting route", async () => {
+    const baseUrl = await startTestServer();
+    const contact = await fetch(`${baseUrl}/.well-known/security.txt`);
+    const contactText = await contact.text();
+    const policy = await readFile(
+      new URL("../SECURITY.md", import.meta.url),
+      "utf8",
+    );
+
+    expect(contact.status).toBe(200);
+    expect(contactText).toContain("Contact:");
+    expect(contactText).toContain("Policy:");
+    expect(policy).toContain("## Scope and threat model");
+    expect(policy).toContain("Report security issues privately");
+    expect(policy).toContain("Security Advisories");
   });
 
   it("requires a role and blocks viewer mutations", async () => {

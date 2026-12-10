@@ -59,6 +59,17 @@ export function createApiRouter(
     next();
   });
   router.use(apiRateLimiter);
+  router.use((request, response, next) => {
+    if (request.path === "/audit") {
+      next();
+      return;
+    }
+    if (!emptyRequestSchema.safeParse(request.query).success) {
+      response.status(400).json({ error: "Unexpected query parameters." });
+      return;
+    }
+    next();
+  });
 
   router.get("/health", (_request, response) => {
     response.json({ status: "ok" });

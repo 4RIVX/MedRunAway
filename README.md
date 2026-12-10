@@ -71,18 +71,18 @@ The supplied challenge description names Code Quality, Security, Efficiency, Tes
     </tr>
     <tr>
       <th scope="row">Security</th>
-      <td>Helmet CSP, request validation, no-store API and request-ID logs</td>
-      <td>Dependency audit and remaining security tests</td>
+      <td>Strict request allow-lists, `SECURITY.md`/`security.txt`, restrictive CSP, 16 KB body cap, throttling, and content-free logs</td>
+      <td>Simulated roles and per-process controls are demo-only, not production authentication or distributed limits</td>
     </tr>
     <tr>
       <th scope="row">Efficiency</th>
-      <td>105.10 kB JavaScript (30.18 kB gzip), 6.32 kB CSS</td>
+      <td>105.35 kB JavaScript (30.26 kB gzip), 6.32 kB CSS</td>
       <td>Profiling and memoization only if measurements warrant it</td>
     </tr>
     <tr>
       <th scope="row">Testing</th>
-      <td>76 tests; 94.96% statements, 81.36% branches; Playwright E2E passed</td>
-      <td>Live deployment and real-key verification</td>
+      <td>78 tests; 95.70% statements, 82.08% branches; built-server Playwright E2E passed</td>
+      <td>Real-key Gemini behavior and deployed Lighthouse/zoom checks</td>
     </tr>
     <tr>
       <th scope="row">Accessibility</th>
@@ -107,7 +107,7 @@ npx prettier --check .
 npm run build
 ```
 
-The most recent completed local verification run passed 76 tests and measured `94.96%` overall statement coverage / `81.36%` branch coverage; Vitest enforces `95%` statements and `87%` branches for `server/domain/`. The built JavaScript asset measured `105.10 kB` (`30.18 kB` gzip) and CSS `6.32 kB`. The Playwright smoke passed on the built server. These are local measurements, not competition scores. Gemini's live response path has not been tested with a real API key.
+The most recent completed local verification run passed 78 tests and measured `95.70%` overall statement coverage / `82.08%` branch coverage; Vitest enforces `95%` statements and `87%` branches for `server/domain/`. The built JavaScript asset measured `105.35 kB` (`30.26 kB` gzip) and CSS `6.32 kB`. The Playwright smoke passed on the built server. These are local measurements, not competition scores. Gemini's live response path has not been tested with a real API key.
 
 ## Deployment
 

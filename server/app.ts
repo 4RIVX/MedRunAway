@@ -52,7 +52,6 @@ export function createApp(): express.Express {
         JSON.stringify({
           requestId,
           method: request.method,
-          path: request.path,
           statusCode: response.statusCode,
         }),
       );

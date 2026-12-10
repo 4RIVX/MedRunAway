@@ -1,6 +1,11 @@
 import { z } from "zod";
 
-const identifier = z.string().trim().min(1).max(48);
+const identifier = z
+  .string()
+  .trim()
+  .min(1)
+  .max(48)
+  .regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$/);
 const shortLabel = z.string().trim().min(1).max(100);
 const dateOnly = z.iso.date();
 
