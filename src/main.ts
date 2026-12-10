@@ -9,6 +9,7 @@ import "./styles.css";
 
 const statusMessage = requiredElement("status-message", HTMLParagraphElement);
 const errorMessage = requiredElement("error-message", HTMLParagraphElement);
+const inventoryHead = requiredElement("inventory-head", HTMLTableRowElement);
 const inventoryBody = requiredElement(
   "inventory-body",
   HTMLTableSectionElement,
@@ -89,22 +90,34 @@ async function readJson(response: Response): Promise<unknown> {
 }
 
 function renderDashboard(dashboard: Dashboard): void {
+  inventoryHead.replaceChildren(
+    createTableHeading("Medicine"),
+    ...dashboard.facilities.map((facility) =>
+      createTableHeading(facility.name),
+    ),
+    createTableHeading("Signal"),
+  );
   inventoryBody.replaceChildren(
     ...dashboard.medicines.map((medicine) =>
       createInventoryRow(medicine.id, medicine.name, dashboard),
     ),
   );
-  forecastList.replaceChildren(
-    ...dashboard.forecasts.map((forecast) =>
-      createForecastItem(forecast, dashboard),
-    ),
-  );
-  const risk = dashboard.forecasts
+  const watchlist = dashboard.forecasts
     .filter((forecast) => forecast.stockoutDays !== null)
     .sort(
       (left, right) =>
         (left.stockoutDays ?? Infinity) - (right.stockoutDays ?? Infinity),
-    )[0];
+    )
+    .slice(0, 8);
+  forecastList.replaceChildren(
+    ...watchlist.map((forecast) => createForecastItem(forecast, dashboard)),
+  );
+  if (watchlist.length === 0) {
+    forecastList.append(
+      createListItem("No usable consumption history is available."),
+    );
+  }
+  const risk = watchlist[0];
   earliestRisk.textContent = risk
     ? `${findMedicineName(dashboard, risk.medicineId)} · ${findFacilityName(dashboard, risk.facilityId)}`
     : "No estimate";
@@ -121,6 +134,13 @@ function renderDashboard(dashboard: Dashboard): void {
           )
           .join("; ")
       : "No feasible move";
+}
+
+function createTableHeading(label: string): HTMLTableCellElement {
+  const heading = document.createElement("th");
+  heading.scope = "col";
+  heading.textContent = label;
+  return heading;
 }
 
 function createInventoryRow(

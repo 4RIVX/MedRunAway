@@ -6,7 +6,12 @@ export default defineConfig({
     include: ["tests/**/*.test.ts"],
     coverage: {
       provider: "v8",
-      include: ["server/domain/**/*.ts", "server/ai/**/*.ts", "shared/**/*.ts"],
+      include: [
+        "server/domain/**/*.ts",
+        "server/ai/**/*.ts",
+        "server/repositories/**/*.ts",
+        "shared/**/*.ts",
+      ],
       exclude: ["**/*.test.ts", "shared/types.ts"],
       reporter: ["text", "html"],
       thresholds: {

@@ -15,8 +15,8 @@ The current slice is a single-origin TypeScript application. It computes a recen
 ```text
 90-day synthetic history + on-hand units
     -> recency-weighted demand and trend
-    -> days of cover and donor-buffer check
-    -> pending transfer proposal
+    -> days of cover + FEFO expiry + supplier reorder calculations
+    -> constraint-checked transfer plan and rejected alternatives
     -> deterministic, source-labelled explanation
 ```
 
@@ -44,17 +44,17 @@ The supplied challenge description names Code Quality, Security, Efficiency, Tes
 
 | Dimension                   | Evidence in this slice                                                              | Remaining evidence needed                                               |
 | --------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Code Quality                | Strict TypeScript, shared schemas, separated domain/API/UI, ESLint                  | Full domain coverage and final self-audit                               |
+| Code Quality                | Strict TypeScript, shared schemas, separated layers, and lint                       | Final hardening and hostile-review audit                                |
 | Security                    | Helmet CSP, request body validation, no-store API, request-ID logs                  | Rate limits, permissions workflow, dependency audit and hardening tests |
-| Efficiency                  | Bounded synthetic history, static asset build, single-origin service                | Measured bundle/chunk size, memoization only if profiling warrants it   |
-| Testing                     | 45 tests; `98.69%` statement / `89.88%` branch coverage                             | UI and built-server E2E checks                                          |
+| Efficiency                  | `97.16 kB` JavaScript (`27.98 kB` gzip), `5.41 kB` CSS                              | Profiling and memoization only if measurements warrant it               |
+| Testing                     | 48 tests; `98.85%` statement / `89.44%` branch coverage                             | UI and built-server E2E checks                                          |
 | Accessibility               | Skip link, semantic headings/table, visible focus, live status and keyboard buttons | Axe/Lighthouse and zoom checks on the actual built/deployed UI          |
-| Problem Statement Alignment | Medicine X example, stockout, FEFO and redistribution; procurement domain plan      | Procurement UI, role workflow and complete demo-readiness review        |
+| Problem Statement Alignment | Medicine X forecast, FEFO, transfers and procurement model                          | Procurement UI, role workflow and complete demo-readiness review        |
 
 ## Assumptions and limits
 
 - The challenge weights, evaluator implementation, and exact external judging environment are **unknown**; all six dimensions are prioritized equally.
-- Seed data is synthetic, fixed, and intentionally small. Forecast uncertainty is a simple variability band and is not empirically calibrated.
+- Seed data is synthetic: four facilities, twelve medicines, 90 dated consumption observations per position, batches, lead times, and incoming orders. Forecast uncertainty is a simple variability band and is not empirically calibrated.
 - Recommendations are for planning demonstration only. Approvals are simulated; no stock is dispatched, no purchase order is sent, and no clinical decision is made.
 - The Render free service is configured in `render.yaml`, but a live URL is not available until the repository is connected and a Render service is provisioned. Free services can cold-start after inactivity.
 
@@ -68,7 +68,7 @@ npx prettier --check .
 npm run build
 ```
 
-The most recent completed local verification run passed 45 tests and measured `98.69%` overall statement coverage / `89.88%` branch coverage; `server/domain/` measured `98.57%` statement / `90.34%` branch coverage. The built JavaScript asset measured `96.86 kB` (`27.89 kB` gzip). These are local measurements, not competition scores.
+The most recent completed local verification run passed 48 tests and measured `98.85%` overall statement coverage / `89.44%` branch coverage; `server/domain/` measured `98.57%` statement / `90.34%` branch coverage. The built JavaScript asset measured `97.16 kB` (`27.98 kB` gzip) and CSS `5.41 kB`. These are local measurements, not competition scores.
 
 ## Deployment
 
